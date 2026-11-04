@@ -245,3 +245,14 @@ TEST_F(ImuFootprintNodeTest, KeepsLastLegPoseWhenAngleIsUnsolvable)
   EXPECT_DOUBLE_EQ(t2.transform.translation.z, t1.transform.translation.z);
   EXPECT_DOUBLE_EQ(t2.transform.rotation.x, t1.transform.rotation.x);
 }
+
+TEST_F(ImuFootprintNodeTest, NanQuaternionFallsBackToLegs)
+{
+  sensor_msgs::msg::Imu m;
+  m.orientation.w = std::nan("");
+  node_->OnImu(m, 0.0);
+  const auto t = node_->Compute(Legs(0.8f, 0.8f, 0.8f, 0.8f), IDENTITY, 0.01);
+  EXPECT_EQ(node_->last_source(), ImuFootprintNode::Source::LEGS);
+  EXPECT_FALSE(std::isnan(t.transform.rotation.w));
+  EXPECT_FALSE(std::isnan(t.transform.translation.z));
+}

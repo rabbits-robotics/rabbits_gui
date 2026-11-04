@@ -87,8 +87,8 @@ void ImuFootprintNode::OnImu(const sensor_msgs::msg::Imu & msg, double now_s)
 {
   const auto & o = msg.orientation;
   const double norm = std::sqrt(o.x * o.x + o.y * o.y + o.z * o.z + o.w * o.w);
-  if (norm < MIN_QUATERNION_NORM) {
-    return;  // 未初期化
+  if (!(norm >= MIN_QUATERNION_NORM)) {
+    return;  // 未初期化（0, 0, 0, 0）または NaN
   }
   imu_world_ = tf2::Quaternion(o.x / norm, o.y / norm, o.z / norm, o.w / norm);
   imu_valid_ = true;
