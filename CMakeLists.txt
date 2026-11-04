@@ -20,6 +20,25 @@ find_package(tf2_geometry_msgs REQUIRED)
 find_package(rabcl REQUIRED)
 find_package(rabbits_description REQUIRED)
 
+include_directories(include)
+
+set(NODE_DEPS rclcpp sensor_msgs geometry_msgs tf2 tf2_ros tf2_geometry_msgs rabcl)
+
+# Actual の胴体の置き方（base_footprint → actual/base_link）を IMU の傾きと脚の接地点から出す
+add_executable(imu_footprint_node src/imu_footprint_node.cpp)
+ament_target_dependencies(imu_footprint_node ${NODE_DEPS})
+target_link_libraries(imu_footprint_node rabbits_description::rabbits_description)
+
+install(TARGETS
+  imu_footprint_node
+  DESTINATION lib/${PROJECT_NAME}
+)
+
+install(
+  DIRECTORY config
+  DESTINATION share/${PROJECT_NAME}/
+)
+
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   set(ament_cmake_copyright_FOUND TRUE)
@@ -27,6 +46,14 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 
   find_package(ament_cmake_gtest REQUIRED)
+
+  add_library(imu_footprint_node_lib STATIC src/imu_footprint_node.cpp)
+  ament_target_dependencies(imu_footprint_node_lib ${NODE_DEPS})
+  target_link_libraries(imu_footprint_node_lib rabbits_description::rabbits_description)
+  target_compile_definitions(imu_footprint_node_lib PRIVATE RABBITS_GUI_EXCLUDE_MAIN)
+
+  ament_add_gtest(test_imu_footprint_node test/test_imu_footprint_node.cpp)
+  target_link_libraries(test_imu_footprint_node imu_footprint_node_lib)
 endif()
 
 ament_package()

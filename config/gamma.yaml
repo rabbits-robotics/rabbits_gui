@@ -1,0 +1,10 @@
+# imu_footprint_node の設定（gamma）。脚リンクの寸法（linkage.*）は rabbits_description の config/gamma_linkage.yaml を launch で一緒に渡す
+imu_footprint_node:
+  ros__parameters:
+    leg_joints: [right_front_leg_joint, left_front_leg_joint, right_back_leg_joint, left_back_leg_joint]  # FR, FL, BR, BL（linkage.leg_azimuth の順）
+    attitude_source: auto        # auto | imu | legs。auto は imu/data が新しければ IMU、途絶えたら脚の接地平面
+    height_mode: lowest_wheel    # lowest_wheel | plane。lowest_wheel は最も低い接地点を地面 z = 0 に乗せる
+    imu_timeout: 0.5             # [s] これ以上 imu/data が来なければ legs に落ちる（auto のとき）
+    footprint_frame: base_footprint
+    base_frame: actual/base_link
+    imu_frame: actual/imu_link
