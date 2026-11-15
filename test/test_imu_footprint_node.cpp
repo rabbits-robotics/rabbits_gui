@@ -36,6 +36,7 @@ std::vector<rclcpp::Parameter> GammaOverrides()
     rclcpp::Parameter("linkage.wheel", std::vector<double>{0.0383, -0.044}),
     rclcpp::Parameter("linkage.theta_max", 1.5707963),
     rclcpp::Parameter("linkage.leg_radius", 0.092),
+    rclcpp::Parameter("linkage.leg_axis_z", 0.0315),
     rclcpp::Parameter("linkage.wheel_radius", 0.0375),
     rclcpp::Parameter(
       "linkage.leg_azimuth", std::vector<double>{-0.7854, 0.7854, -2.3562, 2.3562}),
@@ -150,7 +151,7 @@ TEST_F(ImuFootprintNodeTest, LowestWheelTouchesGroundWhenTilted)
     ASSERT_TRUE(link.Forward(theta[i], pose[i]));
   }
   const rabbits_description::FootprintParams params = {
-    0.092f, 0.0375f, {-0.7854, 0.7854, -2.3562, 2.3562}};
+    0.092f, 0.0375f, {-0.7854, 0.7854, -2.3562, 2.3562}, 0.0315f};
   const auto c = rabbits_description::ContactPointsOf(pose, params);
   tf2::Quaternion q;
   tf2::fromMsg(t.transform.rotation, q);
@@ -200,7 +201,7 @@ TEST_F(ImuFootprintNodeTest, LegsModeMatchesPlaneFootprint)
     ASSERT_TRUE(link.Forward(theta[i], pose[i]));
   }
   const rabbits_description::FootprintParams params = {
-    0.092f, 0.0375f, {-0.7854, 0.7854, -2.3562, 2.3562}};
+    0.092f, 0.0375f, {-0.7854, 0.7854, -2.3562, 2.3562}, 0.0315f};
   const auto c = rabbits_description::ContactPointsOf(pose, params);
   double q[4];
   double h;
