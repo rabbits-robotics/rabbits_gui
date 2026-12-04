@@ -4,7 +4,7 @@
   <name>rabbits_gui</name>
   <version>0.0.0</version>
   <description>操作者が見るための道具。rviz の補助ノードと設定（gamma の Command / Actual の 2 体表示）、将来の GUI</description>
-  <maintainer email="kota0314yama@gmail.com">kota0314</maintainer>
+  <maintainer email="rabbits-robotics@example.com">Rabbits Robotics</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
