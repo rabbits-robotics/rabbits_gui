@@ -106,7 +106,7 @@ ros2 launch rabbits_gui gamma_rviz.launch.py rviz:=false  # TF と joint_states 
 | `rviz` | `true` | rviz2 を起動する |
 | `rviz_config` | `rviz/gamma.rviz` | rviz2 の設定 |
 
-bag を見直すときは、先に再生用 bag を作り、プレーヤーと表示を起動する。
+bag を見直すときは、[rabbits_bringup](https://github.com/rabbits-robotics/rabbits_bringup) の `gamma_replay.launch.py` が、再生用 bag の作成から表示までを 1 行で起動する。手で起動するときは、先に再生用 bag を作り、プレーヤーと表示を起動する。
 
 ```bash
 ros2 run rabbits_gui replay_bake --ros-args -p bag:=<元の bag のフォルダ>
