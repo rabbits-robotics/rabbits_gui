@@ -15,8 +15,11 @@
 | `config/gamma.yaml` | `imu_footprint_node` の設定 |
 | `replay_bake` | 記録した bag から、再生用 bag と索引を作るコマンド |
 | `PlaybackPanel` | bag の再生を操作する rviz のパネル（再生 / 一時停止、速度、スライダー、復電へのジャンプ） |
-| `launch/gamma_replay_view.launch.py` | bag の再生の表示一式（2 体の表示 + 再生パネルつきの rviz2） |
-| `rviz/gamma_replay.rviz` | 再生用の rviz 設定。`gamma.rviz` に再生パネルを足したもの |
+| `InputPanel` | 操作者の入力（キーとマウス）を、キー配置の絵で見せる rviz のパネル |
+| `motor_plot_node` | グラフ用に、モータごとの effort を 1 本ずつのトピックで出すノード |
+| `status_text_node` | モード・HP・熱量のテキストを出すノード |
+| `launch/gamma_replay_view.launch.py` | bag の再生の表示一式（2 体の表示、グラフとテキスト用のノード、パネルつきの rviz2） |
+| `rviz/gamma_replay.rviz` | 再生用の rviz 設定。`gamma.rviz` に、モータごとのグラフ、テキスト、入力パネル、再生パネルを足したもの |
 
 ## インターフェース
 
@@ -90,6 +93,42 @@ rviz2 のノードの上で動く。
 |---|---|---|
 | `replay_index` | `""` | 索引（`replay_index.yaml`）のパス。rviz2 のノードのパラメータとして渡す。読めなければパネルは無効になる |
 
+### motor_plot_node
+
+| 向き | トピック | 型 | 内容 |
+|---|---|---|---|
+| 入力 | `motor_joint_states` | `sensor_msgs/JointState` | モータのフィードバック |
+| 出力 | `plot/<短い名前>/effort` | `std_msgs/Float32` | effort の絶対値。入力を受けるたびに出す。入力に無い関節の分は出さない |
+
+| パラメータ | 既定 | 内容 |
+|---|---|---|
+| `joints` | （必須） | 関節名の並び |
+| `short_names` | （必須） | トピック名に使う短い名前の並び。`joints` と同じ長さ |
+
+### status_text_node
+
+| 向き | トピック | 型 | 内容 |
+|---|---|---|---|
+| 入力 | `reference_command` | `rabbits_msgs/ReferenceCommand` | 機体への指令。モードを読む |
+| 入力 | `game_data_robot` | `rabbits_msgs/GameDataRobot` | HP と熱量 |
+| 出力 | `status_text` | `std_msgs/String` | 2 行のテキスト（1 行目がモード、2 行目が HP と熱量）。10 Hz |
+
+| パラメータ | 既定 | 内容 |
+|---|---|---|
+| `chassis_mode` / `spin_value` | `chassis` / `1` | このモードがこの値なら「無限回転」 |
+| `speed_mode` / `slow_value` | `speed` / `0` | このモードがこの値なら「低速」 |
+| `crouch_height` | `0.3` | `body_height` がこれ未満なら「しゃがみ」 |
+| `lean_roll` | `0.05` | [rad] `body_roll` の大きさがこれを超えたら「リーン」。負が左、正が右 |
+| `timeout` | `1.0` | [s] これ以上届かなければ `--` にする |
+
+### InputPanel
+
+rviz2 のノードの上で動く。
+
+| 向き | トピック | 型 | 内容 |
+|---|---|---|---|
+| 入力 | `game_data_input` | `rabbits_msgs/GameDataInput` | キーとマウス |
+
 ## 使い方
 
 普段は [rabbits_bringup](https://github.com/rabbits-robotics/rabbits_bringup) の launch から使う。単体で起動するときは、入力の 3 トピックを外から出したうえで起動する。
@@ -119,7 +158,17 @@ ros2 launch rabbits_gui gamma_replay_view.launch.py \
 | `replay_index` | `""` | 索引のパス |
 | `rviz_config` | `rviz/gamma_replay.rviz` | rviz2 の設定 |
 
-![bag の再生。Command / Actual の 2 体と、下に再生パネル](images/gamma_replay.png)
+![bag の再生。Command / Actual の 2 体、左にモータごとのグラフ、上にモードと HP、下に入力パネルと再生パネル](images/gamma_replay.png)
+
+画面の見方:
+
+| 場所 | 内容 |
+|---|---|
+| 3D ビュー | Command（不透明）と Actual（半透明）の 2 体 |
+| 3D ビューの左端 | モータごとのトルク / 電流のグラフ。直近 5 秒。値が上限（Yaw 8 A、Pitch 1.0 Nm、車輪 1.35 Nm、脚 4.0 Nm）に近づくと赤くなる |
+| 3D ビューの上 | モード（無限回転 / しゃがみ / リーン 左・右 / 低速。どれでもなければ通常）、HP、熱量 |
+| 下の左 | 入力パネル。押しているキーとマウスのボタンが青くなる。黄色の矢印はマウスの移動量 |
+| 下の右 | 再生パネル |
 
 再生パネルの操作:
 
@@ -146,6 +195,10 @@ colcon test-result --verbose
 - 偽ファームは IMU を出さない。Actual は脚の接地平面で置かれ、Command と同じ置き方になる
 - rviz の TF 表示はオフにしてある。2 体分が重なって見づらいため
 - bag の再生は、全ノードを sim time で動かす。sim time でないと、巻き戻したときに関節の TF が出なくなり、モデルが固まる
+- グラフとテキストの表示は jsk_rviz_plugins（Plotter2D、String）を使う。入っていない環境では、rviz2 は動き、モデルと 2 つのパネルも使えるが、グラフとテキストだけが出ない（Displays にエラーの印が付く）
+- グラフのトルク / 電流は絶対値で、向きは分からない。グラフに出る数値は線に重なって描かれる
+- rviz 設定には温度のグラフ（`plot/<短い名前>/temperature`）も置いてあるが、このトピックを出すノードが無いので、表示されない
+- 入力パネルと HP・熱量は、bag の時刻で 0.5 秒 / 1 秒届かなければ、薄くなる / `--` になる。再生を一時停止している間は、止めた時点の内容を出したままにする
 - プレーヤーは `--loop` を付けて起動する。付けないと bag の末尾でプレーヤーが終わり、パネルから戻れなくなる
 - `replay_bake` は元の bag を書き換えない。元の bag のフォルダの中は、出力先にできない
 - `replay_bake` が出力先を消して作り直すのは、前に `replay_bake` が作ったものだと分かるとき（索引がある、またはフォルダ名が `.replay` で終わる）で、中身が再生用 bag のファイルだけのとき。それ以外は、何も消さずにエラーで止まる。記録した bag のフォルダを間違えて `output` に渡しても消えない
@@ -161,6 +214,8 @@ colcon test-result --verbose
 - bag の再生は rosbag2 のプレーヤーに任せ、パネルはサービスで操作するだけにする。再生時のノードは「いま届いたメッセージを写すだけ」にして、どこへ飛んでも正しい絵になるようにする
 - bag 全体を頭から通さないと決まらないもの（時計の飛びの除去、機体が生きていた区間、復電の位置）は、再生の前に `replay_bake` で済ませる
 - パネルの判断（時刻とスライダーの対応、前 / 次の復電、終点での自動停止）とプレーヤーの操作は、Qt に触れないクラスに分けてテストする
+- グラフとテキストは、値を `std_msgs` の型で出す小さなノードと、rviz の既製の表示（jsk_rviz_plugins）に分ける。このパッケージは jsk_rviz_plugins にビルド時に依存せず、rviz の設定から実行時に使うだけにする
+- モードは、キーではなく機体に渡った指令（`reference_command`）から読む。ゲームパッドで操作した bag でも同じに出る
 - ソースは、何に依存するかで 4 つのフォルダに分ける。`types/`（データの型）、`core/`（rclcpp にも Qt にも触れないロジック）、`node/`（rclcpp に触れるもの）、`panel/`（rviz のパネル）。`core/` は単体でテストでき、ノードとパネルは薄く保てる
 
 設計の経緯は [docs/](./docs/) にある。
