@@ -35,6 +35,7 @@ target_link_libraries(imu_footprint_node rabbits_description::rabbits_descriptio
 # bag の再生のロジック（core/）。rclcpp にも Qt にも触れない
 add_library(rabbits_gui_core STATIC
   src/core/bag_scanner.cpp
+  src/core/playback_model.cpp
   src/core/replay_bake.cpp
   src/core/replay_index.cpp
 )
@@ -85,6 +86,9 @@ if(BUILD_TESTING)
   ament_add_gtest(test_replay_bake test/test_replay_bake.cpp)
   target_link_libraries(test_replay_bake rabbits_gui_core)
   ament_target_dependencies(test_replay_bake rosbag2_cpp rosbag2_storage)
+
+  ament_add_gtest(test_playback_model test/test_playback_model.cpp)
+  target_link_libraries(test_playback_model rabbits_gui_core)
 endif()
 
 ament_package()
