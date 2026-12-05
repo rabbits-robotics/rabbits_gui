@@ -43,6 +43,7 @@ add_library(rabbits_gui_core STATIC
   src/core/bag_scanner.cpp
   src/core/input_history.cpp
   src/core/motor_plot.cpp
+  src/core/odometry_integrator.cpp
   src/core/peak_hold.cpp
   src/core/playback_model.cpp
   src/core/replay_bake.cpp
@@ -51,7 +52,7 @@ add_library(rabbits_gui_core STATIC
 )
 set_target_properties(rabbits_gui_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(rabbits_gui_core yaml-cpp::yaml-cpp)
-ament_target_dependencies(rabbits_gui_core rosbag2_cpp rosbag2_storage)
+ament_target_dependencies(rabbits_gui_core rosbag2_cpp rosbag2_storage rabcl)
 
 # 元の bag から再生用 bag と索引を作る
 add_executable(replay_bake src/node/replay_bake_node.cpp)
@@ -171,6 +172,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_peak_hold test/test_peak_hold.cpp)
   target_link_libraries(test_peak_hold rabbits_gui_core)
+
+  ament_add_gtest(test_odometry_integrator test/test_odometry_integrator.cpp)
+  target_link_libraries(test_odometry_integrator rabbits_gui_core)
 endif()
 
 ament_package()
