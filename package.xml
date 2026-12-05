@@ -3,7 +3,7 @@
 <package format="3">
   <name>rabbits_gui</name>
   <version>0.0.0</version>
-  <description>操作者が見るための道具。rviz の補助ノードと設定（gamma の Command / Actual の 2 体表示）、将来の GUI</description>
+  <description>操作者が見るための道具。rviz の補助ノードと設定（gamma の Command / Actual の 2 体表示）、bag の再生（焼き込み、再生パネル）</description>
   <maintainer email="rabbits-robotics@example.com">Rabbits Robotics</maintainer>
   <license>MIT</license>
 
@@ -21,6 +21,13 @@
   <depend>rosbag2_storage</depend>
   <depend>rosbag2_interfaces</depend>
   <depend>yaml-cpp</depend>
+  <depend>rviz_common</depend>
+  <depend>pluginlib</depend>
+
+  <build_depend>qtbase5-dev</build_depend>
+  <exec_depend>libqt5-core</exec_depend>
+  <exec_depend>libqt5-gui</exec_depend>
+  <exec_depend>libqt5-widgets</exec_depend>
 
   <exec_depend>ros2launch</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>

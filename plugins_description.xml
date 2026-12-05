@@ -1,0 +1,5 @@
+<library path="rabbits_gui_panels">
+  <class name="rabbits_gui/PlaybackPanel" type="rabbits_gui::PlaybackPanel" base_class_type="rviz_common::Panel">
+    <description>bag の再生を操作するパネル（再生 / 一時停止、速度、スライダー、復電へのジャンプ）</description>
+  </class>
+</library>

@@ -23,6 +23,9 @@ find_package(yaml-cpp REQUIRED)
 find_package(rosbag2_cpp REQUIRED)
 find_package(rosbag2_storage REQUIRED)
 find_package(rosbag2_interfaces REQUIRED)
+find_package(rviz_common REQUIRED)
+find_package(pluginlib REQUIRED)
+find_package(Qt5 REQUIRED COMPONENTS Widgets)
 
 include_directories(include)
 
@@ -55,6 +58,24 @@ add_library(rabbits_gui_player STATIC
 )
 set_target_properties(rabbits_gui_player PROPERTIES POSITION_INDEPENDENT_CODE ON)
 ament_target_dependencies(rabbits_gui_player rclcpp rosbag2_interfaces)
+
+# rviz のパネル（panel/）。Q_OBJECT を持つヘッダは、moc に掛けるためにソースと一緒に並べる
+add_library(rabbits_gui_panels SHARED
+  include/rabbits_gui/panel/playback_panel.hpp
+  include/rabbits_gui/panel/timeline_widget.hpp
+  src/panel/playback_panel.cpp
+  src/panel/timeline_widget.cpp
+)
+set_target_properties(rabbits_gui_panels PROPERTIES AUTOMOC ON)
+target_link_libraries(rabbits_gui_panels rabbits_gui_core rabbits_gui_player Qt5::Widgets)
+ament_target_dependencies(rabbits_gui_panels rclcpp rviz_common pluginlib)
+pluginlib_export_plugin_description_file(rviz_common plugins_description.xml)
+
+install(TARGETS rabbits_gui_panels
+  ARCHIVE DESTINATION lib
+  LIBRARY DESTINATION lib
+  RUNTIME DESTINATION bin
+)
 
 install(TARGETS
   imu_footprint_node
