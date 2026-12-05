@@ -44,7 +44,7 @@ struct ScanResult
 // 再生用 bag の索引（再生用 bag のフォルダの replay_index.yaml）。YAML のキーはメンバ名と同じ
 struct ReplayIndex
 {
-  static constexpr int BAKE_VERSION = 1;
+  static constexpr int BAKE_VERSION = 2;  // 2: 焼き込みで足すトピック（/tf）が入った
 
   int bake_version = BAKE_VERSION;    // 焼き込みの版。作り直しが要るかの判定に使う
   std::string source_bag;             // 元の bag のフォルダ名だけ（パスは入れない）
@@ -53,6 +53,22 @@ struct ReplayIndex
   int64_t dropped_ns = 0;             // 元の bag の先頭から切り落とした長さ
   std::vector<Span> alive;            // 機体が生きていた区間
   std::vector<int64_t> reboot_jumps;  // 復電のジャンプ先
+  std::string params_hash;            // 焼き込みに使ったパラメータのハッシュ（16 進）。変わっていたら作り直す
+};
+
+// 焼き込みで足すトピック
+struct AddedTopic
+{
+  std::string name;  // 例: /tf
+  std::string type;  // 例: tf2_msgs/msg/TFMessage
+};
+
+// 焼き込みで足すメッセージ（CDR にしたもの）
+struct AddedMessage
+{
+  std::string topic;
+  int64_t t_ns;  // 受信時刻として書く
+  std::vector<uint8_t> cdr;
 };
 
 // 焼き込み（RunBake）の入力
@@ -64,6 +80,7 @@ struct BakeOptions
   ScanConfig scan;
   std::string alive_topic = "/joint_states";       // MessageKind::ALIVE にするトピック
   std::string reboot_topic = "/firmware_reboot";   // MessageKind::REBOOT にするトピック
+  std::string params_hash;                         // 索引に書く。前の索引と違えば、最新とみなさずに作り直す
 };
 
 enum class BakeStatus
@@ -77,7 +94,8 @@ struct BakeReport
   BakeStatus status = BakeStatus::BAKED;
   std::string output_uri;
   ReplayIndex index;
-  uint64_t messages_written = 0;  // UP_TO_DATE のときは 0
+  uint64_t messages_written = 0;  // 足した分を含む。UP_TO_DATE のときは 0
+  uint64_t messages_added = 0;    // BakeAddon が足した分
 };
 
 }  // namespace rabbits_gui

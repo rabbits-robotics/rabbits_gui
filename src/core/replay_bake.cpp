@@ -2,12 +2,18 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <string>
+#include <utility>
 #include <vector>
 
+#include <rcutils/allocator.h>
+#include <rcutils/types/uint8_array.h>
 #include <rosbag2_cpp/reader.hpp>
 #include <rosbag2_cpp/writer.hpp>
 #include <rosbag2_storage/message_definition.hpp>
@@ -92,6 +98,41 @@ rosbag2_storage::StorageOptions InputStorage(const std::string & uri)
   return storage;
 }
 
+// 足すメッセージを時刻順に書く
+void WriteAdded(
+  rosbag2_cpp::Writer & writer, std::vector<AddedMessage> & added, BakeReport & report)
+{
+  std::stable_sort(
+    added.begin(), added.end(),
+    [](const AddedMessage & a, const AddedMessage & b) {return a.t_ns < b.t_ns;});
+  const rcutils_allocator_t allocator = rcutils_get_default_allocator();
+  for (const AddedMessage & a : added) {
+    auto data = std::shared_ptr<rcutils_uint8_array_t>(
+      new rcutils_uint8_array_t(rcutils_get_zero_initialized_uint8_array()),
+      [](rcutils_uint8_array_t * array) {
+        const rcutils_ret_t ret = rcutils_uint8_array_fini(array);
+        static_cast<void>(ret);
+        delete array;
+      });
+    if (rcutils_uint8_array_init(data.get(), a.cdr.size(), &allocator) != RCUTILS_RET_OK) {
+      throw std::runtime_error("out of memory while adding a message to " + a.topic);
+    }
+    if (!a.cdr.empty()) {
+      std::memcpy(data->buffer, a.cdr.data(), a.cdr.size());
+    }
+    data->buffer_length = a.cdr.size();
+    auto message = std::make_shared<rosbag2_storage::SerializedBagMessage>();
+    message->serialized_data = data;
+    message->recv_timestamp = a.t_ns;
+    message->send_timestamp = a.t_ns;
+    message->topic_name = a.topic;
+    writer.write(message);
+    ++report.messages_written;
+    ++report.messages_added;
+  }
+  added.clear();
+}
+
 }  // namespace
 
 std::string DefaultOutputUri(const std::string & bag_uri)
@@ -103,7 +144,30 @@ std::string DefaultOutputUri(const std::string & bag_uri)
   return trimmed + ".replay";
 }
 
-BakeReport RunBake(const BakeOptions & options, const std::function<bool()> & cancelled)
+std::string HashParams(std::vector<std::pair<std::string, std::string>> name_values)
+{
+  std::sort(name_values.begin(), name_values.end());
+  uint64_t hash = 0xcbf29ce484222325ull;  // FNV-1a 64 bit
+  const auto feed = [&hash](const std::string & text) {
+      for (const char c : text) {
+        hash ^= static_cast<uint8_t>(c);
+        hash *= 0x100000001b3ull;
+      }
+      hash ^= 0xffu;  // 区切り。名前と値の境目が違えば、別の値になる
+      hash *= 0x100000001b3ull;
+    };
+  for (const auto & [name, value] : name_values) {
+    feed(name);
+    feed(value);
+  }
+  char text[17];
+  std::snprintf(text, sizeof(text), "%016llx", static_cast<unsigned long long>(hash));
+  return text;
+}
+
+BakeReport RunBake(
+  const BakeOptions & options, const std::function<bool()> & cancelled,
+  const std::vector<BakeAddon *> & addons)
 {
   const std::filesystem::path bag(options.bag_uri);
   if (!std::filesystem::is_directory(bag)) {
@@ -129,7 +193,7 @@ BakeReport RunBake(const BakeOptions & options, const std::function<bool()> & ca
     if (!options.force) {
       const std::optional<ReplayIndex> existing = LoadReplayIndex(index_path);
       if (existing.has_value() && existing->bake_version == ReplayIndex::BAKE_VERSION &&
-        existing->source_bag == source_bag)
+        existing->source_bag == source_bag && existing->params_hash == options.params_hash)
       {
         report.status = BakeStatus::UP_TO_DATE;
         report.index = *existing;
@@ -199,6 +263,36 @@ BakeReport RunBake(const BakeOptions & options, const std::function<bool()> & ca
           writer.create_topic(topic);
         }
       }
+      // 足すトピック。元の bag に同じ型のトピックがあれば、QoS とメッセージの定義をそこから写す
+      for (BakeAddon * addon : addons) {
+        for (const AddedTopic & added_topic : addon->Topics()) {
+          rosbag2_storage::TopicMetadata topic;
+          const auto same_type = std::find_if(
+            topics.begin(), topics.end(),
+            [&added_topic](const rosbag2_storage::TopicMetadata & t) {
+              return t.type == added_topic.type;
+            });
+          if (same_type != topics.end()) {
+            topic = *same_type;
+          }
+          topic.id = 0;
+          topic.name = added_topic.name;
+          topic.type = added_topic.type;
+          topic.serialization_format = "cdr";
+          const auto definition = std::find_if(
+            definitions.begin(), definitions.end(),
+            [&topic](const rosbag2_storage::MessageDefinition & d) {
+              return d.topic_type == topic.type;
+            });
+          if (definition != definitions.end()) {
+            writer.create_topic(topic, *definition);
+          } else {
+            writer.create_topic(topic);
+          }
+        }
+        addon->Begin(scan);
+      }
+      std::vector<AddedMessage> added;
       uint64_t read = 0;
       while (reader.has_next()) {
         if (read++ % CANCEL_CHECK_EVERY == 0) {
@@ -208,9 +302,21 @@ BakeReport RunBake(const BakeOptions & options, const std::function<bool()> & ca
         if (message->recv_timestamp < scan.start_ns) {
           continue;
         }
+        for (BakeAddon * addon : addons) {
+          addon->OnMessage(
+            message->topic_name, message->recv_timestamp, message->serialized_data->buffer,
+            message->serialized_data->buffer_length, added);
+        }
+        if (!added.empty()) {
+          WriteAdded(writer, added, report);
+        }
         writer.write(message);
         ++report.messages_written;
       }
+      for (BakeAddon * addon : addons) {
+        addon->End(scan.end_ns, added);
+      }
+      WriteAdded(writer, added, report);
     }
 
     // 索引は最後に書く（索引があれば、再生用 bag は書き終わっている）
@@ -220,6 +326,7 @@ BakeReport RunBake(const BakeOptions & options, const std::function<bool()> & ca
     report.index.dropped_ns = scan.start_ns - scan.first_ns;
     report.index.alive = scan.alive;
     report.index.reboot_jumps = scan.reboot_jumps;
+    report.index.params_hash = options.params_hash;
     SaveReplayIndex(report.index, index_path);
   } catch (const std::exception & e) {
     throw std::runtime_error("cannot bake " + options.bag_uri + ": " + e.what());

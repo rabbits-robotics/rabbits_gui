@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <set>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -460,6 +461,204 @@ TEST_F(ReplayBakeTest, CancelDuringCopyLeavesNoIndexAndNextRunRebuilds)
   const BakeReport retry = RunBake(Options());
   EXPECT_EQ(retry.status, BakeStatus::BAKED);
   EXPECT_EQ(ReadBag(out_).size(), 4000u);
+}
+
+// ---- 焼き込みに付ける部品（BakeAddon） ----
+
+std::vector<uint8_t> Payload(uint64_t value)
+{
+  std::vector<uint8_t> bytes(sizeof(value));
+  std::memcpy(bytes.data(), &value, sizeof(value));
+  return bytes;
+}
+
+// テスト用の部品。受けたメッセージの時刻を覚え、2 つ目以降のメッセージごとに、その 0.25 秒前と 0.5 秒前に
+// 1 つずつ足す（わざと新しいほうを先に入れる）。最後に、終点の時刻に 1 つ足す
+class FakeAddon : public rabbits_gui::BakeAddon
+{
+public:
+  std::vector<rabbits_gui::AddedTopic> Topics() const override
+  {
+    return {{"/added", "std_msgs/msg/Empty"}};
+  }
+  void Begin(const rabbits_gui::ScanResult & scan) override
+  {
+    ++begins;
+    begin_start_ns = scan.start_ns;
+  }
+  void OnMessage(
+    const std::string & topic, int64_t t_ns, const uint8_t * data, size_t size,
+    std::vector<rabbits_gui::AddedMessage> & out) override
+  {
+    static_cast<void>(topic);
+    static_cast<void>(data);
+    static_cast<void>(size);
+    seen.push_back(t_ns);
+    if (seen.size() > 1) {
+      out.push_back({"/added", t_ns - S(0.25), Payload(1000 + seen.size())});
+      out.push_back({"/added", t_ns - S(0.5), Payload(2000 + seen.size())});
+    }
+  }
+  void End(int64_t end_ns, std::vector<rabbits_gui::AddedMessage> & out) override
+  {
+    out.push_back({"/added", end_ns, Payload(9999)});
+  }
+
+  int begins = 0;
+  int64_t begin_start_ns = 0;
+  std::vector<int64_t> seen;
+};
+
+TEST_F(ReplayBakeTest, AddonTopicIsCreated)
+{
+  MakeBag(bag_, TwoBursts());
+  FakeAddon addon;
+  RunBake(Options(), nullptr, {&addon});
+  rosbag2_cpp::Reader reader;
+  reader.open(out_.string());
+  bool found = false;
+  for (const rosbag2_storage::TopicMetadata & topic : reader.get_all_topics_and_types()) {
+    if (topic.name == "/added") {
+      found = true;
+      EXPECT_EQ(topic.type, "std_msgs/msg/Empty");
+      EXPECT_EQ(topic.serialization_format, "cdr");
+    }
+  }
+  EXPECT_TRUE(found);
+}
+
+TEST_F(ReplayBakeTest, AddonMessagesAreInTimeOrder)
+{
+  MakeBag(bag_, TwoBursts());
+  FakeAddon addon;
+  const BakeReport report = RunBake(Options(), nullptr, {&addon});
+  EXPECT_EQ(report.messages_written, 8u);  // 元の 3 + 足した 5
+  EXPECT_EQ(report.messages_added, 5u);
+  const std::vector<Read> read = ReadBag(out_);
+  ASSERT_EQ(read.size(), 8u);
+  for (size_t i = 1; i < read.size(); ++i) {
+    EXPECT_LE(read[i - 1].t_ns, read[i].t_ns) << "message " << i;
+  }
+  // 102（元）, 102.5, 102.75, 103（元）, 103.5, 103.75, 104（元）, 104（End）
+  EXPECT_EQ(read[0].topic, "/x");
+  EXPECT_EQ(read[1].t_ns, S(102.5));
+  EXPECT_EQ(read[1].payload, 2002u);
+  EXPECT_EQ(read[2].t_ns, S(102.75));
+  EXPECT_EQ(read[2].payload, 1002u);
+  EXPECT_EQ(read[3].topic, "/x");
+  EXPECT_EQ(read[3].payload, 4u);  // 元のメッセージの中身はそのまま
+}
+
+TEST_F(ReplayBakeTest, AddonSeesOnlyKeptMessages)
+{
+  MakeBag(bag_, TwoBursts());
+  FakeAddon addon;
+  RunBake(Options(), nullptr, {&addon});
+  EXPECT_EQ(addon.begins, 1);
+  EXPECT_EQ(addon.begin_start_ns, S(102));
+  ASSERT_EQ(addon.seen.size(), 3u);  // 時計の飛びより前の 3 つは来ない
+  EXPECT_EQ(addon.seen[0], S(102));
+  EXPECT_EQ(addon.seen[2], S(104));
+}
+
+TEST_F(ReplayBakeTest, AddonEndCanAddMessages)
+{
+  MakeBag(bag_, TwoBursts());
+  FakeAddon addon;
+  RunBake(Options(), nullptr, {&addon});
+  const std::vector<Read> read = ReadBag(out_);
+  ASSERT_FALSE(read.empty());
+  EXPECT_EQ(read.back().topic, "/added");
+  EXPECT_EQ(read.back().t_ns, S(104));
+  EXPECT_EQ(read.back().payload, 9999u);
+}
+
+TEST_F(ReplayBakeTest, UpToDateDoesNotCallAddon)
+{
+  MakeBag(bag_, TwoBursts());
+  FakeAddon first;
+  RunBake(Options(), nullptr, {&first});
+  FakeAddon second;
+  EXPECT_EQ(RunBake(Options(), nullptr, {&second}).status, BakeStatus::UP_TO_DATE);
+  EXPECT_EQ(second.begins, 0);
+  EXPECT_TRUE(second.seen.empty());
+}
+
+TEST_F(ReplayBakeTest, ParamsHashIsWrittenToIndex)
+{
+  MakeBag(bag_, TwoBursts());
+  BakeOptions options = Options();
+  options.params_hash = "00000000000000aa";
+  EXPECT_EQ(RunBake(options).index.params_hash, "00000000000000aa");
+  const std::optional<rabbits_gui::ReplayIndex> index =
+    rabbits_gui::LoadReplayIndex((out_ / rabbits_gui::REPLAY_INDEX_FILE).string());
+  ASSERT_TRUE(index.has_value());
+  EXPECT_EQ(index->params_hash, "00000000000000aa");
+}
+
+TEST_F(ReplayBakeTest, ParamsHashMismatchRebakes)
+{
+  MakeBag(bag_, TwoBursts());
+  BakeOptions a = Options();
+  a.params_hash = "00000000000000aa";
+  BakeOptions b = Options();
+  b.params_hash = "00000000000000bb";
+  EXPECT_EQ(RunBake(a).status, BakeStatus::BAKED);
+  EXPECT_EQ(RunBake(a).status, BakeStatus::UP_TO_DATE);
+  EXPECT_EQ(RunBake(b).status, BakeStatus::BAKED);  // 定数が変わったら作り直す
+  EXPECT_EQ(RunBake(b).status, BakeStatus::UP_TO_DATE);
+}
+
+TEST_F(ReplayBakeTest, OldVersionIndexRebakes)
+{
+  MakeBag(bag_, TwoBursts());
+  RunBake(Options());
+  // 索引の版を 1 つ前に書き換える
+  const std::filesystem::path index_path = out_ / rabbits_gui::REPLAY_INDEX_FILE;
+  std::stringstream text;
+  {
+    std::ifstream in(index_path);
+    text << in.rdbuf();
+  }
+  const std::string current =
+    "bake_version: " + std::to_string(rabbits_gui::ReplayIndex::BAKE_VERSION);
+  std::string edited = text.str();
+  const size_t at = edited.find(current);
+  ASSERT_NE(at, std::string::npos);
+  edited.replace(
+    at, current.size(),
+    "bake_version: " + std::to_string(rabbits_gui::ReplayIndex::BAKE_VERSION - 1));
+  {
+    std::ofstream out(index_path);
+    out << edited;
+  }
+  EXPECT_EQ(RunBake(Options()).status, BakeStatus::BAKED);
+}
+
+TEST(HashParamsTest, IsSixteenHexDigits)
+{
+  const std::string hash = rabbits_gui::HashParams({{"a", "1"}});
+  ASSERT_EQ(hash.size(), 16u);
+  for (const char c : hash) {
+    EXPECT_TRUE((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) << hash;
+  }
+}
+
+TEST(HashParamsTest, DoesNotDependOnOrder)
+{
+  EXPECT_EQ(
+    rabbits_gui::HashParams({{"a", "1"}, {"b", "2"}}),
+    rabbits_gui::HashParams({{"b", "2"}, {"a", "1"}}));
+}
+
+TEST(HashParamsTest, ChangesWithValueAndName)
+{
+  const std::string base = rabbits_gui::HashParams({{"a", "1"}, {"b", "2"}});
+  EXPECT_NE(base, rabbits_gui::HashParams({{"a", "1"}, {"b", "3"}}));
+  EXPECT_NE(base, rabbits_gui::HashParams({{"a", "1"}, {"c", "2"}}));
+  EXPECT_NE(base, rabbits_gui::HashParams({{"a", "1"}}));
+  // 名前と値の境目が違えば、別の値になる
+  EXPECT_NE(rabbits_gui::HashParams({{"ab", "c"}}), rabbits_gui::HashParams({{"a", "bc"}}));
 }
 
 }  // namespace

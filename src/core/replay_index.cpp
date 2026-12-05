@@ -32,6 +32,7 @@ void SaveReplayIndex(const ReplayIndex & index, const std::string & path)
   out << YAML::Key << "start_ns" << YAML::Value << index.start_ns;
   out << YAML::Key << "end_ns" << YAML::Value << index.end_ns;
   out << YAML::Key << "dropped_ns" << YAML::Value << index.dropped_ns;
+  out << YAML::Key << "params_hash" << YAML::Value << YAML::DoubleQuoted << index.params_hash;
   out << YAML::Key << "alive" << YAML::Value << YAML::BeginSeq;
   for (const Span & span : index.alive) {
     out << YAML::Flow << YAML::BeginMap;
@@ -68,6 +69,7 @@ std::optional<ReplayIndex> LoadReplayIndex(const std::string & path, std::string
     index.start_ns = Required(root, "start_ns").as<int64_t>();
     index.end_ns = Required(root, "end_ns").as<int64_t>();
     index.dropped_ns = Required(root, "dropped_ns").as<int64_t>();
+    index.params_hash = Required(root, "params_hash").as<std::string>();
     for (const YAML::Node & span : Required(root, "alive")) {
       index.alive.push_back(
         {Required(span, "start_ns").as<int64_t>(), Required(span, "end_ns").as<int64_t>()});

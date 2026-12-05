@@ -158,4 +158,41 @@ TEST_F(ReplayIndexTest, SaveToUnwritablePathThrows)
     std::runtime_error);
 }
 
+TEST_F(ReplayIndexTest, SavesAndLoadsParamsHash)
+{
+  ReplayIndex saved = Sample();
+  saved.params_hash = "0123456789abcdef";
+  SaveReplayIndex(saved, path_);
+  const std::optional<ReplayIndex> loaded = LoadReplayIndex(path_);
+  ASSERT_TRUE(loaded.has_value());
+  EXPECT_EQ(loaded->params_hash, "0123456789abcdef");
+}
+
+TEST_F(ReplayIndexTest, EmptyParamsHashRoundTrips)
+{
+  SaveReplayIndex(Sample(), path_);
+  const std::optional<ReplayIndex> loaded = LoadReplayIndex(path_);
+  ASSERT_TRUE(loaded.has_value());
+  EXPECT_EQ(loaded->params_hash, "");
+}
+
+TEST_F(ReplayIndexTest, MissingParamsHashIsRejected)
+{
+  // 前の版の索引には params_hash が無い。読めないものとして扱い、焼き込みを作り直させる
+  SaveReplayIndex(Sample(), path_);
+  std::stringstream in(ReadText());
+  std::string kept;
+  std::string line;
+  while (std::getline(in, line)) {
+    if (line.rfind("params_hash:", 0) != 0) {
+      kept += line + "\n";
+    }
+  }
+  ASSERT_NE(kept, ReadText());
+  WriteText(kept);
+  std::string error;
+  EXPECT_FALSE(LoadReplayIndex(path_, &error).has_value());
+  EXPECT_NE(error.find("params_hash"), std::string::npos) << error;
+}
+
 }  // namespace
