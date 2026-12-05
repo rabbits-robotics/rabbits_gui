@@ -14,6 +14,7 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(rabbits_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
@@ -44,6 +45,7 @@ add_library(rabbits_gui_core STATIC
   src/core/playback_model.cpp
   src/core/replay_bake.cpp
   src/core/replay_index.cpp
+  src/core/status_text.cpp
 )
 set_target_properties(rabbits_gui_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(rabbits_gui_core yaml-cpp::yaml-cpp)
@@ -58,6 +60,11 @@ ament_target_dependencies(replay_bake rclcpp)
 add_executable(motor_plot_node src/node/motor_plot_node.cpp)
 target_link_libraries(motor_plot_node rabbits_gui_core)
 ament_target_dependencies(motor_plot_node rclcpp sensor_msgs std_msgs)
+
+# 画面の隅に出すテキスト（モード、HP、熱量）を出す
+add_executable(status_text_node src/node/status_text_node.cpp)
+target_link_libraries(status_text_node rabbits_gui_core)
+ament_target_dependencies(status_text_node rclcpp std_msgs rabbits_msgs)
 
 # rosbag2 のプレーヤーをサービスで操作する（再生パネルが使う）
 add_library(rabbits_gui_player STATIC
@@ -88,6 +95,7 @@ install(TARGETS
   imu_footprint_node
   motor_plot_node
   replay_bake
+  status_text_node
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -141,6 +149,17 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_motor_plot_node test/test_motor_plot_node.cpp)
   target_link_libraries(test_motor_plot_node motor_plot_node_lib)
+
+  ament_add_gtest(test_status_text test/test_status_text.cpp)
+  target_link_libraries(test_status_text rabbits_gui_core)
+
+  add_library(status_text_node_lib STATIC src/node/status_text_node.cpp)
+  target_link_libraries(status_text_node_lib rabbits_gui_core)
+  ament_target_dependencies(status_text_node_lib rclcpp std_msgs rabbits_msgs)
+  target_compile_definitions(status_text_node_lib PRIVATE RABBITS_GUI_EXCLUDE_MAIN)
+
+  ament_add_gtest(test_status_text_node test/test_status_text_node.cpp)
+  target_link_libraries(test_status_text_node status_text_node_lib)
 endif()
 
 ament_package()

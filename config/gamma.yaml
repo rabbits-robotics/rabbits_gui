@@ -16,3 +16,14 @@ motor_plot_node:
              right_front_wheel_joint, left_front_wheel_joint, right_back_wheel_joint, left_back_wheel_joint,
              right_front_leg_joint, left_front_leg_joint, right_back_leg_joint, left_back_leg_joint]
     short_names: [yaw, pitch, wheel_fr, wheel_fl, wheel_br, wheel_bl, leg_fr, leg_fl, leg_br, leg_bl]
+
+# status_text_node の設定（gamma）。指令（reference_command）からモードを読む決まり。値は rabbits_interface が出しているもの
+status_text_node:
+  ros__parameters:
+    chassis_mode: chassis   # このモードが spin_value なら「無限回転」
+    spin_value: 1
+    speed_mode: speed       # このモードが slow_value なら「低速」（1 が既定の走り）
+    slow_value: 0
+    crouch_height: 0.3      # body_height がこれ未満なら「しゃがみ」（既定の車高は 0.75、しゃがみは 0.0）
+    lean_roll: 0.05         # [rad] |body_roll| がこれを超えたら「リーン」（負 = 左、正 = 右。リーンは ±0.15）
+    timeout: 1.0            # [s] これ以上届かなければ -- にする

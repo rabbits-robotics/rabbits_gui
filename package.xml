@@ -18,6 +18,7 @@
   <depend>tf2_geometry_msgs</depend>
   <depend>rabcl</depend>
   <depend>rabbits_description</depend>
+  <depend>rabbits_msgs</depend>
   <depend>rosbag2_cpp</depend>
   <depend>rosbag2_storage</depend>
   <depend>rosbag2_interfaces</depend>
