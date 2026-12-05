@@ -2,6 +2,8 @@
 
 2026-12-05。対象リポジトリ: rabbits_gui（焼き込みツール、ノード 2 つ、rviz パネル 2 つ、rviz 設定、launch）、rabbits_bringup（再生の launch）、rabbits_msgs（`MotorStatus`）、rabcl_ros2（変換）、rabbits_bridge（発行）、rabcl（車輪 → 車体速度）、rabbits_sim（ライブラリの公開、ファームとの差の解消）、rabbits_description（単色のモデル）、rabbits_ws（Dev Container）、機体管理リポジトリ gamma（`pi/gamma_record.sh` の記録トピック）。
 
+> **Ref（3 体目のモデル）はやめた（2026-12-05）。** 焼き込みで Ref を計算する所まで作り、実際の bag で確かめたところ、無限回転を使うたびに Ref と Cmd の首 Yaw が約 0.3 rad ずつずれて溜まった。実ファームは、無限回転をやめた瞬間に胴体の向きの推定を固定する。Ref は bag の時刻（PC が指令を出した時刻）で固定し、実ファームは指令が届いた時刻で固定するので、通信の遅れのあいだに胴体が回ったぶん、固定される値が違う（指令を 40 ms 遅らせて渡すと差はほぼ消えたが、1 ms で約 0.008 rad 変わるので、決め打ちの遅れでは合わせ切れない）。この文書の Ref に関する所（2 節のゴール、4 節の Ref の 2 つの選択、5 節と 6 節の図、7 節の 2、8.5 節の公開と IMU の口、8.6 節、9.5 節の Ref の 1 組、11 節の Ref の確認）は、作らなかった設計として残す。表示するのは Cmd と Act の 2 体。
+
 ## 0. 用語
 
 | 名前 | 何か |
@@ -173,6 +175,9 @@ Ref の胴体の向きの求め方も 2 案あった。実ファームは無限�
 3. **オドメトリを計算する。** `joint_states` の車輪 4 つの実測の角速度から、rabcl の新しい関数（8.4）で車体の並進速度を出す。向きは IMU のヨーから首 Yaw の関節角を引いたもの（IMU は Yaw と Pitch の先にあり、IMU が無効の間は `imu/data` が来ない）。IMU が直近 0.5 秒に無いときは、車輪から出した旋回速度を積分して向きにする。位置を積分し、`odom → base_footprint` を `tf2_msgs/TFMessage` で `/tf` に書く（`joint_states` を受けるたびに 1 つ）。`joint_states` の間隔が 0.1 秒を超えたら、その間は積分しない（位置は保つ）。始点は原点、向き 0。
    - 復電のたびに IMU のヨーの基準は 0 に戻る。IMU が届き始めた（途絶から戻った）ときは、その時点の向きの推定に IMU のヨーをつなぎ直し、向きが跳ばないようにする（ファームの `AnchorImu` と同じ考え方）。
    - 機体が止まっている区間でも、最後の位置の `odom → base_footprint` を 10 Hz で書き続ける。固定フレームが `odom` なので、これが無いと止まっている区間へ飛んだときに 3 体とも表示から消える。
+   - 実装では、`odom → base_position`（位置だけ）と `base_position → base_footprint`（向きだけ）の 2 つに分けて書く。rviz の視点が `base_position` を追うと、位置だけを追い、機体が回っても画面は回らない。
+   - IMU が届き始めてから 0.5 秒続くまでは、IMU を使わない（その間は車輪の旋回速度で向きを進める）。復電の直後は、最初のサンプルだけヨーが 0 で、すぐに本来の値へ飛ぶ（2026-12-01 の bag で、0.2 秒後に 0.62 rad と 1.16 rad）。届いた瞬間につなぐと、そのぶん向きが跳ぶ。
+   - 定数（車輪径、配置径、車輪の回転向き、旋回の符号）は、偽ファームの設定（rabbits_sim の `config/gamma.yaml`）から launch が渡す。手で `replay_bake` を起動するときは、`odom:=false` でオドメトリなしにできる。
 4. **索引を書く。** 始点と終点の時刻、機体が生きていた区間（`joint_states` が 0.5 秒以内の間隔で続いている区間の始点と終点の組）、復電のジャンプ先の一覧、元の bag の名前、落とした時間の長さ、焼き込みの版。
    - 復電のジャンプ先は、`firmware_reboot` ごとに 1 つ。その `firmware_reboot` を含む「生きていた区間」の始点にする。`firmware_reboot` はファームの起動から約 1 秒遅れて出る（bridge が最初の SYSTEM フレームで出し、ファームが SYSTEM を初めて送るのが起動 1 秒後）ので、`firmware_reboot` の時刻そのものでは立ち上がりの頭を逃す。区間の始点から 3 秒より後の `firmware_reboot`（電源を切らない再起動）と、どの区間にも入らない `firmware_reboot` は、その時刻をジャンプ先にする。同じ始点に付く `firmware_reboot` が複数あっても、ジャンプ先は 1 つ。
 
@@ -295,7 +300,7 @@ HP 180 / 200 | 熱量 40 / 90
 - ボタン: 頭へ、前の復電、再生 / 一時停止、次の復電、速度（0.1 / 0.25 / 0.5 / 1 / 2 倍）。
 - スライダー: 始点〜終点。上に、機体が生きていた区間の帯と、復電の印を描く。ドラッグ中は表示だけ動かし、離したときにシークする。
 - プレーヤーの操作は rosbag2 のサービス（`seek` / `toggle_paused` / `set_rate` / `burst`）で行う。サービスが見えないときはボタンを無効にする。
-- シークのたびに、rviz の中の `jsk_rviz_plugin/TFTrajectory` の表示を一度無効 → 有効にして、線を消す。
+- 再生の時刻が飛んだら（パネルの 1 周期のあいだに 0.5 秒以上戻る、または 2 秒以上進む。自分のシーク、ほかからのシーク、末尾から頭へ戻るループのどれでも）、rviz の中の `jsk_rviz_plugin/TFTrajectory` の表示を一度無効 → 有効にして、線を消す。飛んだ直後に rviz が古い位置で点を 1 つ足すことがあるので、0.3 秒後にもう一度消す。
 - 一時停止中にシークしたときは、シークのあと `burst` で 0.1 秒ぶん程度のメッセージを送り、絵をその時刻のものにする。
 - 末尾まで再生したあとも、スライダーとボタンで戻れること。`ros2 bag play` は末尾で終わる（3 節）ので、プレーヤーを `--loop` で起動し、終点の少し手前でパネルが一時停止を掛ける。一時停止が間に合わなかったときは頭に戻って再生が続くだけで、壊れない。終点で止まっているときに再生を押したら、頭から再生する。
 - 「前 / 次の復電」は、索引にある復電のジャンプ先（7 節の 4）の 1 秒前へ飛ぶ（立ち上がりの前から見るため）。スライダーの上の復電の印も、このジャンプ先に描く。
@@ -334,10 +339,11 @@ HP 180 / 200 | 熱量 40 / 90
 TF の木:
 
 ```
-odom ──(再生用 bag の /tf)── base_footprint ─┬─ reference/base_link ── reference/*
-                                             ├─ command/base_link ── command/*
-                                             └─ actual/base_link ── actual/*
+odom ──(再生用 bag の /tf)── base_position ──(同)── base_footprint ─┬─ command/base_link ── command/*
+                                                                    └─ actual/base_link ── actual/*
 ```
+
+実装で決めたこと: 視点（Orbit）の `Target Frame` は `base_position`。軌跡（TFTrajectory）は `base_footprint`、20 秒、黄（`255; 220; 0`）、幅 0.01 m。
 
 ### 9.6 `imu_footprint_node`: 巻き戻しのあとの傾き（確認済み、変更なし）
 
@@ -354,7 +360,7 @@ odom ──(再生用 bag の /tf)── base_footprint ─┬─ reference/base
 | 1 | 焼き込み（飛びの除去と索引だけ）、再生の launch、再生パネル | 手元の 2 本の bag を、Cmd / Act の 2 体で、スライダーで行き来して見られる |
 | 2 | jsk を Dev Container へ、`motor_plot_node`、`status_text_node`、入力パネル、rviz 設定（グラフ 20 枚。温度は空） | トルク / 電流のグラフ、テキスト、入力 |
 | 3 | `MotorStatus`（rabbits_msgs、rabcl_ros2、rabbits_bridge、gamma_record）、Pi への反映 | 次の bag から温度のグラフ |
-| 4 | rabbits_sim の公開、焼き込みに Ref、単色のモデル、Ref の 1 体 | Ref / Cmd / Act の 3 体 |
+| 4 | （やめた）rabbits_sim の公開、焼き込みに Ref、単色のモデル、Ref の 1 体 | Ref / Cmd / Act の 3 体。冒頭の注記のとおり、作らない |
 | 5 | rabcl の `CalcBodyVel`、焼き込みにオドメトリ、TFTrajectory、固定フレーム `odom` | 床の上の移動と軌跡 |
 
 ## 11. 確認のしかた

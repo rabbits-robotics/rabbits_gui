@@ -178,4 +178,27 @@ TEST(PlaybackModelTest, ExposesAliveSpansAndJumpMarks)
   EXPECT_EQ(model.jump_marks()[1], S(1400));  // 印はジャンプ先そのもの（1 秒前ではない）
 }
 
+TEST(PlaybackModelTest, TimeJumpedDetectsGoingBack)
+{
+  // 巻き戻し、ループで頭に戻る
+  EXPECT_TRUE(PlaybackModel::TimeJumped(S(100.0), S(99.5)));
+  EXPECT_TRUE(PlaybackModel::TimeJumped(S(100.0), S(10.0)));
+  EXPECT_FALSE(PlaybackModel::TimeJumped(S(100.0), S(99.6)));  // 0.5 秒未満の揺れは飛びにしない
+}
+
+TEST(PlaybackModelTest, TimeJumpedDetectsLeapForward)
+{
+  EXPECT_TRUE(PlaybackModel::TimeJumped(S(100.0), S(102.0)));
+  EXPECT_TRUE(PlaybackModel::TimeJumped(S(100.0), S(500.0)));
+  EXPECT_FALSE(PlaybackModel::TimeJumped(S(100.0), S(101.9)));
+}
+
+TEST(PlaybackModelTest, TimeJumpedIsFalseForNormalPlayback)
+{
+  EXPECT_FALSE(PlaybackModel::TimeJumped(S(100.0), S(100.0)));  // 一時停止
+  EXPECT_FALSE(PlaybackModel::TimeJumped(S(100.0), S(100.1)));  // 等速、パネルの 1 周期
+  EXPECT_FALSE(PlaybackModel::TimeJumped(S(100.0), S(100.2)));  // 2 倍速
+  EXPECT_FALSE(PlaybackModel::TimeJumped(S(100.0), S(101.0)));  // 画面が重くて周期が延びた
+}
+
 }  // namespace

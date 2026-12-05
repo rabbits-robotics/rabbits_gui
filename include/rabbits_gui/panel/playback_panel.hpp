@@ -56,9 +56,13 @@ private:
   static constexpr int TICK_MS = 100;
   static constexpr int REFRESH_EVERY = 5;    // この回数の周期ごとにプレーヤーの状態を問い合わせる
   static constexpr int RATE_HOLD_TICKS = 10;  // 速度を選んだあと、この周期の間はプレーヤーの値で上書きしない
+  static constexpr int TRAJECTORY_SETTLE_TICKS = 3;  // 再生が飛んでからこの周期のあとに、軌跡の線をもう一度消す
 
   int64_t NowNs() const;
   void SelectRate(double rate);
+  // rviz の中の軌跡の表示（jsk_rviz_plugin/TFTrajectory）を無効 → 有効に入れ直して、線を消す。
+  // この表示は rviz の時刻で点をためるので、再生が飛ぶと、古い線と、古い位置から新しい位置への直線が残る
+  void ResetTrajectory();
 
   rclcpp::Node::SharedPtr node_;
   std::unique_ptr<PlaybackModel> model_;  // 索引が読めなければ空
@@ -77,6 +81,9 @@ private:
   QString bag_name_;  // 索引の source_bag
   int tick_count_ = 0;
   int rate_hold_ = 0;
+  bool has_last_now_ = false;
+  int64_t last_now_ns_ = 0;          // 前の周期で読んだ時刻
+  int trajectory_settle_ = 0;        // 0 より大きい間、周期ごとに減らし、0 になったら線をもう一度消す
   bool placed_ = false;  // 配置が設定に保存されている（または初回の配置を済ませた）
 };
 

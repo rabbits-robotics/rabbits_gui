@@ -92,6 +92,14 @@ Visualization Manager:
         {}
       Update Interval: 0
       Value: false
+    - Class: jsk_rviz_plugin/TFTrajectory
+      Enabled: true
+      Name: Trajectory
+      Value: true
+      color: 255; 220; 0
+      duration: 20
+      frame: base_footprint
+      line_width: 0.01
     - Class: jsk_rviz_plugin/String
       Enabled: true
       Name: Status
@@ -654,7 +662,7 @@ Visualization Manager:
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
-    Fixed Frame: base_footprint
+    Fixed Frame: odom
     Frame Rate: 30
   Name: root
   Tools:
@@ -683,7 +691,7 @@ Visualization Manager:
       Name: Current View
       Near Clip Distance: 0.009999999776482582
       Pitch: 0.45
-      Target Frame: <Fixed Frame>
+      Target Frame: base_position
       Value: Orbit (rviz)
       Yaw: 0.8
     Saved: ~

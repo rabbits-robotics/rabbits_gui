@@ -3,6 +3,7 @@
 //   - 前 / 次の復電へ飛ぶときの着地の時刻（復電のジャンプ先の PRE_ROLL_NS 手前）
 //   - 終点の手前で止めるかどうか
 //   - 時刻の表示
+//   - 再生が飛んだかどうか
 #ifndef RABBITS_GUI__CORE__PLAYBACK_MODEL_HPP_
 #define RABBITS_GUI__CORE__PLAYBACK_MODEL_HPP_
 
@@ -24,6 +25,8 @@ public:
   static constexpr int64_t PREV_GRACE_NS = 2'000'000'000;  // 着地から 2 秒以内の「前へ」は、もう 1 つ前へ
   static constexpr int64_t NEXT_EPS_NS = 200'000'000;      // 着地がこれ以上先でなければ「次」としない
   static constexpr double END_MARGIN_S = 0.3;              // 終点のこの手前（速度が 1 より速ければ × 速度）で止める
+  static constexpr int64_t BACK_JUMP_NS = 500'000'000;       // 時刻がこれ以上戻ったら「飛んだ」
+  static constexpr int64_t FORWARD_JUMP_NS = 2'000'000'000;  // パネルの 1 周期でこれ以上進んだら「飛んだ」
 
   explicit PlaybackModel(const ReplayIndex & index);
 
@@ -38,6 +41,10 @@ public:
   // 着地の時刻 = max(start_ns, ジャンプ先 − PRE_ROLL_NS)。無ければ nullopt
   std::optional<int64_t> NextJump(int64_t now_ns) const;  // 着地が now + NEXT_EPS_NS より後の、最初のもの
   std::optional<int64_t> PrevJump(int64_t now_ns) const;  // 着地が now − PREV_GRACE_NS より前の、最後のもの
+
+  // 続けて読んだ 2 つの時刻の間で、再生が飛んだか（シーク、ループで頭に戻る）。
+  // 飛んだら、時刻でためている表示（軌跡の線）を消す
+  static bool TimeJumped(int64_t previous_ns, int64_t now_ns);
 
   // now >= end_ns − END_MARGIN_S × max(1, rate) 秒
   bool AtEnd(int64_t now_ns, double rate) const;

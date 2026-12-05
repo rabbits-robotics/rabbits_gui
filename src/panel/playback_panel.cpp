@@ -9,7 +9,9 @@
 #include <QVBoxLayout>
 
 #include <pluginlib/class_list_macros.hpp>
+#include <rviz_common/display.hpp>
 #include <rviz_common/display_context.hpp>
+#include <rviz_common/display_group.hpp>
 
 #include "rabbits_gui/core/replay_index.hpp"
 #include "rabbits_gui/panel/dock_placement.hpp"
@@ -23,6 +25,27 @@ namespace
 constexpr double RATES[] = {0.1, 0.25, 0.5, 1.0, 2.0};
 constexpr int DEFAULT_RATE_INDEX = 3;  // 1.0
 constexpr double RATE_EPS = 1e-6;
+// 軌跡の表示のクラス名。jsk のヘッダは使わず、名前だけで探す（ビルド時に jsk に依存しない）
+constexpr char TRAJECTORY_CLASS[] = "jsk_rviz_plugin/TFTrajectory";
+
+// group の下（入れ子を含む）の、有効な軌跡の表示を入れ直す
+void ResetTrajectoriesIn(rviz_common::DisplayGroup * group)
+{
+  if (group == nullptr) {
+    return;
+  }
+  for (int i = 0; i < group->numDisplays(); ++i) {
+    rviz_common::Display * display = group->getDisplayAt(i);
+    if (display == nullptr) {
+      continue;
+    }
+    ResetTrajectoriesIn(qobject_cast<rviz_common::DisplayGroup *>(display));
+    if (display->getClassId() == TRAJECTORY_CLASS && display->isEnabled()) {
+      display->setEnabled(false);
+      display->setEnabled(true);
+    }
+  }
+}
 
 QString RateText(double rate)
 {
@@ -170,6 +193,16 @@ void PlaybackPanel::OnTick()
   status_label_->setText(available ? bag_name_ : QString("プレーヤーなし"));
 
   const int64_t now = NowNs();
+  // 再生が飛んだら（シーク、ループで頭に戻る）、軌跡の線を消す。飛んだ直後は、rviz がまだ古い位置を持っていて
+  // 点を 1 つ足すことがあるので、少し置いてもう一度消す
+  if (has_last_now_ && PlaybackModel::TimeJumped(last_now_ns_, now)) {
+    ResetTrajectory();
+    trajectory_settle_ = TRAJECTORY_SETTLE_TICKS;
+  } else if (trajectory_settle_ > 0 && --trajectory_settle_ == 0) {
+    ResetTrajectory();
+  }
+  has_last_now_ = true;
+  last_now_ns_ = now;
   const bool paused = client_->paused();
   // 終点の手前で止める（--loop で頭に戻る前に）
   if (available && !paused && model_->AtEnd(now, client_->rate())) {
@@ -190,6 +223,14 @@ void PlaybackPanel::OnTick()
     std::abs(rate_combo_->currentData().toDouble() - client_->rate()) > RATE_EPS)
   {
     SelectRate(client_->rate());
+  }
+}
+
+void PlaybackPanel::ResetTrajectory()
+{
+  rviz_common::DisplayContext * context = getDisplayContext();
+  if (context != nullptr) {
+    ResetTrajectoriesIn(context->getRootDisplayGroup());
   }
 }
 

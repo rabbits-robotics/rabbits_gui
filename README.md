@@ -19,7 +19,7 @@
 | `motor_plot_node` | グラフ用に、モータごとの effort と温度を 1 本ずつのトピックで出すノード |
 | `status_text_node` | モード・HP・熱量のテキストを出すノード |
 | `launch/gamma_replay_view.launch.py` | bag の再生の表示一式（2 体の表示、グラフとテキスト用のノード、パネルつきの rviz2） |
-| `rviz/gamma_replay.rviz` | 再生用の rviz 設定。`gamma.rviz` に、モータごとのグラフ、テキスト、入力パネル、再生パネルを足したもの |
+| `rviz/gamma_replay.rviz` | 再生用の rviz 設定。`gamma.rviz` に、モータごとのグラフ、テキスト、入力パネル、再生パネル、床の上の軌跡を足したもの。固定フレームは `odom` |
 
 ## インターフェース
 
@@ -81,6 +81,7 @@
 |---|---|---|---|
 | 入力 | `/clock` | `rosgraph_msgs/Clock` | 再生の時刻。全ノードを sim time で動かす |
 | 入力 | `/motor_joint_states`、`/motor_commands`、`/imu/data` | | `gamma_rviz.launch.py` と同じ |
+| 入力 | `/tf`（`odom → base_position → base_footprint`） | `tf2_msgs/TFMessage` | 床の上の位置と向き。再生用 bag に `replay_bake` が入れたもの。無ければ、モデルは表示されない（固定フレームが `odom` のため） |
 | 入力 | `/motor_status` | | `motor_plot_node` と同じ |
 | 入力 | `/reference_command`、`/game_data_robot` | | `status_text_node` と同じ |
 | 入力 | `/game_data_input` | | `InputPanel` と同じ |
@@ -178,7 +179,8 @@ ros2 launch rabbits_gui gamma_replay_view.launch.py \
 
 | 場所 | 内容 |
 |---|---|
-| 3D ビュー | Command（不透明）と Actual（半透明）の 2 体 |
+| 3D ビュー | Command（不透明）と Actual（半透明）の 2 体。床の格子の上を、機体が動いたとおりに動く。画面は機体の位置を追い、機体が回っても画面は回らない |
+| 黄色の線 | 直近 20 秒に機体の中心が通った跡（軌跡）。シークすると消えて、そこから引き直す |
 | 3D ビューの左 | モータごとのグラフ。トルク / 電流と、その右隣に温度。左の 2 枚が Yaw と車輪、右の 2 枚が Pitch と脚。横幅は直近の 10 秒前後 |
 | トルク / 電流のグラフ | 枠の下端が 0、上端が上限（Yaw 8 A、Pitch 0.5 Nm、車輪 1.35 Nm、脚 4.0 Nm）。上限の 40 % から色が緑から赤へ変わり始め、75 % 以上で真っ赤になる |
 | 温度のグラフ | 枠の下端が 20 ℃、上端が 80 ℃。44 ℃ から色が変わり始め、65 ℃ 以上で真っ赤になる |
@@ -225,6 +227,8 @@ colcon test-result --verbose
 - `replay_bake` は Ctrl-C で止められる。読んでいる途中なら前の再生用 bag は残り、書いている途中なら次の実行で作り直す
 - `replay_bake` は、前に作った再生用 bag が最新なら何もしない。焼き込みの版、元の bag の名前、パラメータのどれかが変わっていれば、自動で作り直す
 - 再生を始める前と、機体が止まっていた区間では、モデルが白く表示される。その時刻の `joint_states` が無く、TF が出ないため
+- 床の上の位置と向きは、車輪の実測の速度と IMU のヨーから計算した参考の値。車輪の滑りは入らないので、長く走るほど実際の位置からずれる。機体が止まっていた区間では、最後の位置に出る。始点は、再生用 bag の頭で原点、向き 0
+- 軌跡の線は、rviz の表示（jsk の TFTrajectory）が再生中にためている。再生パネルが、時刻が飛んだとき（シーク、末尾から頭へ戻ったとき）に線を消す。再生パネルを閉じていると、飛んだあとに古い線と直線が残る
 
 ## 設計方針
 

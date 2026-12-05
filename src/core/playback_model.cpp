@@ -89,6 +89,12 @@ int64_t PlaybackModel::EndMarginNs(double rate) const
   return std::llround(END_MARGIN_S * std::max(1.0, rate) * 1e9);
 }
 
+bool PlaybackModel::TimeJumped(int64_t previous_ns, int64_t now_ns)
+{
+  const int64_t step_ns = now_ns - previous_ns;
+  return step_ns <= -BACK_JUMP_NS || step_ns >= FORWARD_JUMP_NS;
+}
+
 bool PlaybackModel::AtEnd(int64_t now_ns, double rate) const
 {
   return now_ns >= index_.end_ns - EndMarginNs(rate);
