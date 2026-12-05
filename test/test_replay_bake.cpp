@@ -30,8 +30,6 @@
 namespace
 {
 
-namespace fs = std::filesystem;
-
 using rabbits_gui::BakeOptions;
 using rabbits_gui::BakeReport;
 using rabbits_gui::BakeStatus;
@@ -63,7 +61,7 @@ const char * TypeOf(const std::string & topic)
 }
 
 // msgs を時刻順に書く。中身は「何番目に書いたか」の 8 バイト。split_every > 0 なら、その数ごとにファイルを分ける
-void MakeBag(const fs::path & dir, std::vector<Msg> msgs, size_t split_every = 0)
+void MakeBag(const std::filesystem::path & dir, std::vector<Msg> msgs, size_t split_every = 0)
 {
   std::stable_sort(
     msgs.begin(), msgs.end(), [](const Msg & a, const Msg & b) {return a.t_ns < b.t_ns;});
@@ -107,7 +105,7 @@ void MakeBag(const fs::path & dir, std::vector<Msg> msgs, size_t split_every = 0
   }
 }
 
-std::vector<Read> ReadBag(const fs::path & dir)
+std::vector<Read> ReadBag(const std::filesystem::path & dir)
 {
   rosbag2_cpp::Reader reader;
   reader.open(dir.string());
@@ -123,7 +121,7 @@ std::vector<Read> ReadBag(const fs::path & dir)
   return out;
 }
 
-std::vector<rosbag2_storage::MessageDefinition> Definitions(const fs::path & dir)
+std::vector<rosbag2_storage::MessageDefinition> Definitions(const std::filesystem::path & dir)
 {
   rosbag2_cpp::Reader reader;
   reader.open(dir.string());
@@ -133,11 +131,15 @@ std::vector<rosbag2_storage::MessageDefinition> Definitions(const fs::path & dir
 }
 
 // フォルダの中身の「名前 → (大きさ, 更新時刻)」
-std::map<std::string, std::pair<uintmax_t, fs::file_time_type>> Snapshot(const fs::path & dir)
+using FolderSnapshot =
+  std::map<std::string, std::pair<uintmax_t, std::filesystem::file_time_type>>;
+
+FolderSnapshot Snapshot(const std::filesystem::path & dir)
 {
-  std::map<std::string, std::pair<uintmax_t, fs::file_time_type>> out;
-  for (const auto & entry : fs::directory_iterator(dir)) {
-    out[entry.path().filename().string()] = {fs::file_size(entry), fs::last_write_time(entry)};
+  FolderSnapshot out;
+  for (const auto & entry : std::filesystem::directory_iterator(dir)) {
+    out[entry.path().filename().string()] = {
+      std::filesystem::file_size(entry), std::filesystem::last_write_time(entry)};
   }
   return out;
 }
@@ -154,16 +156,17 @@ protected:
   void SetUp() override
   {
     const auto * info = ::testing::UnitTest::GetInstance()->current_test_info();
-    root_ = fs::temp_directory_path() / (std::string("rabbits_gui_replay_bake_") + info->name());
-    fs::remove_all(root_);
-    fs::create_directories(root_);
+    root_ = std::filesystem::temp_directory_path() /
+      (std::string("rabbits_gui_replay_bake_") + info->name());
+    std::filesystem::remove_all(root_);
+    std::filesystem::create_directories(root_);
     bag_ = root_ / "20261203-000057";
     out_ = root_ / "20261203-000057.replay";
   }
 
   void TearDown() override
   {
-    fs::remove_all(root_);
+    std::filesystem::remove_all(root_);
   }
 
   BakeOptions Options() const
@@ -173,9 +176,9 @@ protected:
     return options;
   }
 
-  fs::path root_;
-  fs::path bag_;
-  fs::path out_;
+  std::filesystem::path root_;
+  std::filesystem::path bag_;
+  std::filesystem::path out_;
 };
 
 TEST(DefaultOutputUriTest, StripsTrailingSlash)
@@ -233,7 +236,7 @@ TEST_F(ReplayBakeTest, NoAliveTopicStillBakes)
   const BakeReport report = RunBake(Options());
   EXPECT_TRUE(report.index.alive.empty());
   EXPECT_TRUE(report.index.reboot_jumps.empty());
-  EXPECT_TRUE(fs::exists(out_ / rabbits_gui::REPLAY_INDEX_FILE));
+  EXPECT_TRUE(std::filesystem::exists(out_ / rabbits_gui::REPLAY_INDEX_FILE));
 }
 
 TEST_F(ReplayBakeTest, SecondRunIsUpToDate)
@@ -262,7 +265,7 @@ TEST_F(ReplayBakeTest, IncompleteOutputIsRebuilt)
 {
   MakeBag(bag_, TwoBursts());
   // 途中で止めた焼き込みの残り: mcap と metadata.yaml はあるが索引が無い
-  fs::create_directories(out_);
+  std::filesystem::create_directories(out_);
   std::ofstream(out_ / "metadata.yaml") << "broken";
   std::ofstream(out_ / "20261203-000057.replay_0.mcap") << "";
   const BakeReport report = RunBake(Options());
@@ -273,7 +276,7 @@ TEST_F(ReplayBakeTest, IncompleteOutputIsRebuilt)
 TEST_F(ReplayBakeTest, ForeignFileInOutputIsRefused)
 {
   MakeBag(bag_, TwoBursts());
-  fs::create_directories(out_);
+  std::filesystem::create_directories(out_);
   std::ofstream(out_ / "notes.txt") << "keep me";
   try {
     RunBake(Options());
@@ -281,15 +284,15 @@ TEST_F(ReplayBakeTest, ForeignFileInOutputIsRefused)
   } catch (const std::runtime_error & e) {
     EXPECT_NE(std::string(e.what()).find("notes.txt"), std::string::npos) << e.what();
   }
-  EXPECT_TRUE(fs::exists(out_ / "notes.txt"));
+  EXPECT_TRUE(std::filesystem::exists(out_ / "notes.txt"));
 }
 
 TEST_F(ReplayBakeTest, ForeignFolderInOutputIsRefused)
 {
   MakeBag(bag_, TwoBursts());
-  fs::create_directories(out_ / "sub.mcap");  // 名前が mcap でも、フォルダなら消さない
+  std::filesystem::create_directories(out_ / "sub.mcap");  // 名前が mcap でも、フォルダなら消さない
   EXPECT_THROW(RunBake(Options()), std::runtime_error);
-  EXPECT_TRUE(fs::exists(out_ / "sub.mcap"));
+  EXPECT_TRUE(std::filesystem::exists(out_ / "sub.mcap"));
 }
 
 TEST_F(ReplayBakeTest, SourceBagIsUntouched)
@@ -308,7 +311,7 @@ TEST_F(ReplayBakeTest, ReadsSplitBag)
   }
   MakeBag(bag_, msgs, 100);
   size_t files = 0;
-  for (const auto & entry : fs::directory_iterator(bag_)) {
+  for (const auto & entry : std::filesystem::directory_iterator(bag_)) {
     files += entry.path().extension() == ".mcap" ? 1 : 0;
   }
   ASSERT_GE(files, 3u);
@@ -347,20 +350,20 @@ TEST_F(ReplayBakeTest, ExplicitOutputUriIsUsed)
   const BakeReport report = RunBake(options);
   EXPECT_EQ(report.output_uri, (root_ / "elsewhere").string());
   EXPECT_EQ(ReadBag(root_ / "elsewhere").size(), 3u);
-  EXPECT_FALSE(fs::exists(out_));
+  EXPECT_FALSE(std::filesystem::exists(out_));
 }
 
 TEST_F(ReplayBakeTest, MissingBagThrows)
 {
   EXPECT_THROW(RunBake(Options()), std::runtime_error);
-  EXPECT_FALSE(fs::exists(out_));
+  EXPECT_FALSE(std::filesystem::exists(out_));
 }
 
 TEST_F(ReplayBakeTest, EmptyBagThrows)
 {
   MakeBag(bag_, {});
   EXPECT_THROW(RunBake(Options()), std::runtime_error);
-  EXPECT_FALSE(fs::exists(out_));
+  EXPECT_FALSE(std::filesystem::exists(out_));
 }
 
 TEST_F(ReplayBakeTest, OutputSameAsInputThrows)

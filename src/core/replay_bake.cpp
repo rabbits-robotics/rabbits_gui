@@ -24,22 +24,20 @@ namespace rabbits_gui
 namespace
 {
 
-namespace fs = std::filesystem;
-
 // 再生用 bag のフォルダにあってよいファイルか
-bool IsReplayBagFile(const fs::directory_entry & entry)
+bool IsReplayBagFile(const std::filesystem::directory_entry & entry)
 {
   if (!entry.is_regular_file()) {
     return false;
   }
-  const fs::path name = entry.path().filename();
+  const std::filesystem::path name = entry.path().filename();
   return name == "metadata.yaml" || name == REPLAY_INDEX_FILE || name.extension() == ".mcap";
 }
 
 // 出力先を消してよいか確かめる。再生用 bag のファイル以外があれば例外（何も消さない）
-void CheckRemovable(const fs::path & output)
+void CheckRemovable(const std::filesystem::path & output)
 {
-  for (const fs::directory_entry & entry : fs::directory_iterator(output)) {
+  for (const auto & entry : std::filesystem::directory_iterator(output)) {
     if (!IsReplayBagFile(entry)) {
       throw std::runtime_error(
               "refusing to overwrite " + output.string() + ": it contains " +
@@ -68,23 +66,23 @@ std::string DefaultOutputUri(const std::string & bag_uri)
 
 BakeReport RunBake(const BakeOptions & options)
 {
-  const fs::path bag(options.bag_uri);
-  if (!fs::is_directory(bag)) {
+  const std::filesystem::path bag(options.bag_uri);
+  if (!std::filesystem::is_directory(bag)) {
     throw std::runtime_error("bag folder not found: " + options.bag_uri);
   }
   BakeReport report;
   report.output_uri =
     options.output_uri.empty() ? DefaultOutputUri(options.bag_uri) : options.output_uri;
-  const fs::path output(report.output_uri);
-  if (fs::weakly_canonical(bag) == fs::weakly_canonical(output)) {
+  const std::filesystem::path output(report.output_uri);
+  if (std::filesystem::weakly_canonical(bag) == std::filesystem::weakly_canonical(output)) {
     throw std::runtime_error("output is the source bag itself: " + report.output_uri);
   }
-  const std::string source_bag = fs::weakly_canonical(bag).filename().string();
+  const std::string source_bag = std::filesystem::weakly_canonical(bag).filename().string();
   const std::string index_path = (output / REPLAY_INDEX_FILE).string();
 
-  const bool output_exists = fs::exists(output);
+  const bool output_exists = std::filesystem::exists(output);
   if (output_exists) {
-    if (!fs::is_directory(output)) {
+    if (!std::filesystem::is_directory(output)) {
       throw std::runtime_error("output exists and is not a folder: " + report.output_uri);
     }
     if (!options.force) {
@@ -130,7 +128,7 @@ BakeReport RunBake(const BakeOptions & options)
 
     // 2 回目: 残す範囲をそのまま写す
     if (output_exists) {
-      fs::remove_all(output);
+      std::filesystem::remove_all(output);
     }
     {
       rosbag2_cpp::Reader reader;
