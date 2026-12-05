@@ -19,6 +19,7 @@ find_package(tf2_ros REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
 find_package(rabcl REQUIRED)
 find_package(rabbits_description REQUIRED)
+find_package(yaml-cpp REQUIRED)
 
 include_directories(include)
 
@@ -32,8 +33,10 @@ target_link_libraries(imu_footprint_node rabbits_description::rabbits_descriptio
 # bag の再生のロジック（core/）。rclcpp にも Qt にも触れない
 add_library(rabbits_gui_core STATIC
   src/core/bag_scanner.cpp
+  src/core/replay_index.cpp
 )
 set_target_properties(rabbits_gui_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(rabbits_gui_core yaml-cpp::yaml-cpp)
 
 install(TARGETS
   imu_footprint_node
@@ -65,6 +68,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_bag_scanner test/test_bag_scanner.cpp)
   target_link_libraries(test_bag_scanner rabbits_gui_core)
+
+  ament_add_gtest(test_replay_index test/test_replay_index.cpp)
+  target_link_libraries(test_replay_index rabbits_gui_core)
 endif()
 
 ament_package()
