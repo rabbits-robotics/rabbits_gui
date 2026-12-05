@@ -13,6 +13,7 @@ endif()
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
@@ -39,6 +40,7 @@ target_link_libraries(imu_footprint_node rabbits_description::rabbits_descriptio
 # bag の再生のロジック（core/）。rclcpp にも Qt にも触れない
 add_library(rabbits_gui_core STATIC
   src/core/bag_scanner.cpp
+  src/core/motor_plot.cpp
   src/core/playback_model.cpp
   src/core/replay_bake.cpp
   src/core/replay_index.cpp
@@ -51,6 +53,11 @@ ament_target_dependencies(rabbits_gui_core rosbag2_cpp rosbag2_storage)
 add_executable(replay_bake src/node/replay_bake_node.cpp)
 target_link_libraries(replay_bake rabbits_gui_core)
 ament_target_dependencies(replay_bake rclcpp)
+
+# グラフ（rviz の Plotter2D）用に、モータごとの effort を出す
+add_executable(motor_plot_node src/node/motor_plot_node.cpp)
+target_link_libraries(motor_plot_node rabbits_gui_core)
+ament_target_dependencies(motor_plot_node rclcpp sensor_msgs std_msgs)
 
 # rosbag2 のプレーヤーをサービスで操作する（再生パネルが使う）
 add_library(rabbits_gui_player STATIC
@@ -79,6 +86,7 @@ install(TARGETS rabbits_gui_panels
 
 install(TARGETS
   imu_footprint_node
+  motor_plot_node
   replay_bake
   DESTINATION lib/${PROJECT_NAME}
 )
@@ -122,6 +130,17 @@ if(BUILD_TESTING)
   ament_add_gtest(test_player_client test/test_player_client.cpp)
   target_link_libraries(test_player_client rabbits_gui_player)
   ament_target_dependencies(test_player_client rclcpp rosbag2_interfaces)
+
+  ament_add_gtest(test_motor_plot test/test_motor_plot.cpp)
+  target_link_libraries(test_motor_plot rabbits_gui_core)
+
+  add_library(motor_plot_node_lib STATIC src/node/motor_plot_node.cpp)
+  target_link_libraries(motor_plot_node_lib rabbits_gui_core)
+  ament_target_dependencies(motor_plot_node_lib rclcpp sensor_msgs std_msgs)
+  target_compile_definitions(motor_plot_node_lib PRIVATE RABBITS_GUI_EXCLUDE_MAIN)
+
+  ament_add_gtest(test_motor_plot_node test/test_motor_plot_node.cpp)
+  target_link_libraries(test_motor_plot_node motor_plot_node_lib)
 endif()
 
 ament_package()

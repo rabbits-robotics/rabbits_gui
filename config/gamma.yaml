@@ -8,3 +8,11 @@ imu_footprint_node:
     footprint_frame: base_footprint
     base_frame: actual/base_link
     imu_frame: actual/imu_link
+
+# motor_plot_node の設定（gamma）。グラフにする関節と、トピック名に使う短い名前（plot/<短い名前>/effort）
+motor_plot_node:
+  ros__parameters:
+    joints: [yaw_joint, pitch_joint,
+             right_front_wheel_joint, left_front_wheel_joint, right_back_wheel_joint, left_back_wheel_joint,
+             right_front_leg_joint, left_front_leg_joint, right_back_leg_joint, left_back_leg_joint]
+    short_names: [yaw, pitch, wheel_fr, wheel_fl, wheel_br, wheel_bl, leg_fr, leg_fl, leg_br, leg_bl]
