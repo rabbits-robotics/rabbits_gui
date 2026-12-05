@@ -29,6 +29,12 @@ add_executable(imu_footprint_node src/node/imu_footprint_node.cpp)
 ament_target_dependencies(imu_footprint_node ${NODE_DEPS})
 target_link_libraries(imu_footprint_node rabbits_description::rabbits_description)
 
+# bag の再生のロジック（core/）。rclcpp にも Qt にも触れない
+add_library(rabbits_gui_core STATIC
+  src/core/bag_scanner.cpp
+)
+set_target_properties(rabbits_gui_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
 install(TARGETS
   imu_footprint_node
   DESTINATION lib/${PROJECT_NAME}
@@ -56,6 +62,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_imu_footprint_node test/test_imu_footprint_node.cpp)
   target_link_libraries(test_imu_footprint_node imu_footprint_node_lib)
+
+  ament_add_gtest(test_bag_scanner test/test_bag_scanner.cpp)
+  target_link_libraries(test_bag_scanner rabbits_gui_core)
 endif()
 
 ament_package()
