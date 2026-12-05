@@ -37,7 +37,7 @@
   DISPLAY=:99 import -window root /tmp/<名前>.png
   ```
   rviz の設定のウィンドウ位置は 2 枚目のモニタ用（X = 1920）なので、設定を写して X / Y / Width / Height を仮想画面に合わせたものを `rviz_config:=` で渡す。短時間だけ動かす監視スクリプトは、通信の相手を見つけ切れずに 0 件を返すことがある。監視は先に 1 本立てて 8 秒以上待ってから操作する。
-- 手元の bag（git 管理外）: `rabbits_ws/bag/20261203-000057`（再生用 bag は `.replay`）。機体が生きていた区間は始点から 226.4〜391.1 秒。Space は、区間の頭から 22.9〜25.6 秒、42.1〜45.5 秒、88.4〜96.5 秒の間に押されている。左リーンは区間の頭から 90.3〜130.8 秒。
+- 手元の bag（git 管理外）: `rabbits_ws/bag/20261203-000057`（再生用 bag は `.replay`）。機体が生きていた区間は始点から 226.4〜391.1 秒。Space は、区間の頭から 25.7〜28.4 秒、44.9〜48.3 秒、91.2〜99.3 秒の間に押されている。左リーンは区間の頭から 90.3〜130.8 秒。
 - 関節名と短い名前（この順）: `yaw_joint` → `yaw`、`pitch_joint` → `pitch`、`right_front_wheel_joint` → `wheel_fr`、`left_front_wheel_joint` → `wheel_fl`、`right_back_wheel_joint` → `wheel_br`、`left_back_wheel_joint` → `wheel_bl`、`right_front_leg_joint` → `leg_fr`、`left_front_leg_joint` → `leg_fl`、`right_back_leg_joint` → `leg_br`、`left_back_leg_joint` → `leg_bl`。
 - モードの判定（rabbits_interface が出している値）: 無限回転は `chassis` モードが 1、低速は `speed` モードが 0（1 が既定の走り）、しゃがみは `body_height` が 0.0（既定 0.75）、リーンは `body_roll` が −0.15 で左、+0.15 で右。
 
@@ -344,9 +344,9 @@
 - [ ] **Step 6: 画面で確かめる**（jsk を入れた使い捨てコンテナ、Xvfb。rviz の設定は、`gamma_replay.rviz` を写して `InputPanel` を `PlaybackPanel` の前に足したものを一時的に使う）
 
   1. 起動直後 `SHOT input-start`: 下の領域に、左に入力パネル、右に再生パネルが並ぶ。再生パネルは今までどおり使える。入力パネルは薄い（まだ入力が届いていない）。
-  2. 機体が生きていた区間の頭 + 43 秒へ飛んで再生し、1 秒後に `SHOT input-space`: `Space` が塗られている。パネルは薄くない。
+  2. 機体が生きていた区間の頭 + 46 秒へ飛んで `SHOT input-space`: `Space` が塗られている。パネルは薄くない。
   3. 再生したまま 5 秒おきに 3 枚撮る: 押されたキーが変わっている。マウスを動かしている場面で矢印が出ている。
-  4. 一時停止して 1 秒後に `SHOT input-paused`: 薄くなっている（入力が 0.5 秒届いていない）。
+  4. 一時停止して 1 秒後に `SHOT input-paused`: 薄くならず、止めた時点のキーと矢印が出たまま（時刻は bag の時刻で見るので、止めている間は古くならない）。
 
 - [ ] **Step 7: Commit**（`入力パネル InputPanel を追加する`）
 
@@ -380,7 +380,7 @@
 - [ ] **Step 3: 通しで確かめる**（jsk を入れた使い捨てコンテナ、Xvfb。`ros2 launch rabbits_bringup gamma_replay.launch.py bag:=<12-03 の bag>`）
 
   1. `SHOT stage2-start`: グラフ 20 枚の枠、テキスト（`モード: --` または `通常`、HP は `--`）、入力パネル、再生パネルが出ている。
-  2. 機体が生きていた区間の頭 + 43 秒へ飛んで再生、2 秒後に `SHOT stage2-space`: テキストが `モード: 無限回転`、HP が数字、入力パネルの `Space` が塗られ、左の列のグラフ 10 枚に線が流れている。右の列（温度）は空。
+  2. 機体が生きていた区間の頭 + 45 秒へ飛んで再生、2 秒後に `SHOT stage2-space`: テキストが `モード: 無限回転`、HP が数字、入力パネルの `Space` が塗られ、左の列のグラフ 10 枚に線が流れている。右の列（温度）は空。
   3. 区間の頭 + 110 秒（左リーン中）: テキストが `モード: リーン 左`。
   4. 巻き戻し（+110 → +20）: グラフとテキストと入力が、飛んだ先の内容に 1 秒以内に変わる。
   5. `ros2 topic hz /plot/yaw/effort` が約 100 Hz、`/status_text` が約 10 Hz。

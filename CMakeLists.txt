@@ -41,6 +41,7 @@ target_link_libraries(imu_footprint_node rabbits_description::rabbits_descriptio
 # bag の再生のロジック（core/）。rclcpp にも Qt にも触れない
 add_library(rabbits_gui_core STATIC
   src/core/bag_scanner.cpp
+  src/core/input_history.cpp
   src/core/motor_plot.cpp
   src/core/playback_model.cpp
   src/core/replay_bake.cpp
@@ -75,14 +76,17 @@ ament_target_dependencies(rabbits_gui_player rclcpp rosbag2_interfaces)
 
 # rviz のパネル（panel/）。Q_OBJECT を持つヘッダは、moc に掛けるためにソースと一緒に並べる
 add_library(rabbits_gui_panels SHARED
+  include/rabbits_gui/panel/input_panel.hpp
   include/rabbits_gui/panel/playback_panel.hpp
   include/rabbits_gui/panel/timeline_widget.hpp
+  src/panel/dock_placement.cpp
+  src/panel/input_panel.cpp
   src/panel/playback_panel.cpp
   src/panel/timeline_widget.cpp
 )
 set_target_properties(rabbits_gui_panels PROPERTIES AUTOMOC ON)
 target_link_libraries(rabbits_gui_panels rabbits_gui_core rabbits_gui_player Qt5::Widgets)
-ament_target_dependencies(rabbits_gui_panels rclcpp rviz_common pluginlib)
+ament_target_dependencies(rabbits_gui_panels rclcpp rviz_common pluginlib rabbits_msgs)
 pluginlib_export_plugin_description_file(rviz_common plugins_description.xml)
 
 install(TARGETS rabbits_gui_panels
@@ -160,6 +164,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_status_text_node test/test_status_text_node.cpp)
   target_link_libraries(test_status_text_node status_text_node_lib)
+
+  ament_add_gtest(test_input_history test/test_input_history.cpp)
+  target_link_libraries(test_input_history rabbits_gui_core)
 endif()
 
 ament_package()

@@ -4,9 +4,7 @@
 #include <optional>
 #include <string>
 
-#include <QDockWidget>
 #include <QHBoxLayout>
-#include <QMainWindow>
 #include <QString>
 #include <QVBoxLayout>
 
@@ -14,6 +12,7 @@
 #include <rviz_common/display_context.hpp>
 
 #include "rabbits_gui/core/replay_index.hpp"
+#include "rabbits_gui/panel/dock_placement.hpp"
 
 namespace rabbits_gui
 {
@@ -130,18 +129,7 @@ void PlaybackPanel::PlaceAtBottomOnce()
     return;
   }
   placed_ = true;
-  QDockWidget * dock = nullptr;
-  for (QWidget * widget = parentWidget(); widget != nullptr; widget = widget->parentWidget()) {
-    if (dock == nullptr) {
-      dock = qobject_cast<QDockWidget *>(widget);
-      continue;
-    }
-    auto * window = qobject_cast<QMainWindow *>(widget);
-    if (window != nullptr) {
-      window->addDockWidget(Qt::BottomDockWidgetArea, dock);
-      return;
-    }
-  }
+  PlaceDockAtBottom(this);
 }
 
 int64_t PlaybackPanel::NowNs() const
