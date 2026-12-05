@@ -63,6 +63,7 @@ Dev Container と同じイメージの使い捨てコンテナで、2026-12-03 �
 | 項目 | 結果 |
 |---|---|
 | jsk_rviz_plugins | Jazzy の apt には無い。jsk_visualization の master（3.0.2）をソースビルドで約 2 分。依存（`jsk_ros1_ros2_compat`、`jsk_footstep_msgs`、`jsk_gui_msgs`、`jsk_hark_msgs`、`cv_bridge`、`image_publisher` など）は apt と rosdep で入る。`rosdep install -r` は `jsk_ros1_ros2_compat` を入れ損ねたので、明示して入れた |
+| jsk_rviz_plugins の配布（2026-12-05 に確認） | ROS の配布リスト（rosdistro の Jazzy）に 3.0.2-1 が登録済みで、テスト用の apt（`ros2-testing`）にはバイナリがある。通常の apt にはまだ無く、同期を待っている |
 | Plotter2D | `std_msgs/Float32` を 1 枚 1 本。20 枚で 22〜24 fps、0 枚で 28 fps（ソフトウェア描画、1600 × 900）。位置は 3D ビューの左上からの `left` / `top` で指定する。`auto color change` と `max color` がある。色は `(最新値 − min value) / (max value − min value)` で決まるので、負の値では変わらない。数値はグラフの中央に重ねて描かれ、位置は変えられない |
 | テキスト | `jsk_rviz_plugin/OverlayText`（jsk の独自メッセージ）で日本語が出た。`jsk_rviz_plugin/String` は `std_msgs/String` を購読する（表示は未確認） |
 | TFTrajectory | 動く。rviz の時刻で点をためて `duration` より古い点を捨てる作りで、巻き戻すと古い線が残り、古い位置から新しい位置へ直線が引かれる。`onDisable` / `onEnable` で線が消える |
@@ -252,8 +253,9 @@ void CalcBodyVel(
 
 ### 8.7 rabbits_ws
 
-- jsk_rviz_plugins は、Dev Container のイメージの中に、ワークスペースとは別の場所（例: `/opt/jsk_ws`）へビルドして入れる。`.devcontainer/Dockerfile` で、版を固定（3.0.2 のタグまたはコミット）して取得し、依存（`jsk_ros1_ros2_compat` を含む）を入れ、jsk_rviz_plugins だけをビルドし、シェルの起動時に読み込む。
-- `default_package_list.repos` と `ci.repos` には足さない。この 2 つは同じ内容にする決まり（handbook の ros2-workspace.md）で、SSH 鍵が無いときは Dev Container も `ci.repos` を使う。片方だけに足すと決まりを破り、両方に足すと CI が毎回 jsk をビルドする。
+- jsk_rviz_plugins は、Dev Container のイメージに apt（`ros-jazzy-jsk-rviz-plugins`）で入れる。`.devcontainer/Dockerfile` の apt のパッケージ一覧に足す。通常の apt に入るのを待ち、それまではソースからビルドする段を Dockerfile に持たない（ユーザー決定、2026-12-05。待つ間に、jsk に依存しないノードとパネルを先に作る）。
+- テスト用の apt（`ros2-testing`）は Dockerfile に足さない。ほかの ROS パッケージも未検証の版に上がるため。
+- `default_package_list.repos` と `ci.repos` には足さない。rabbits_gui の `package.xml` には、通常の apt に入ったあとで `<exec_depend>jsk_rviz_plugins</exec_depend>` を足す（ビルド時の依存にはしない）。
 - README に、再生ビューアが jsk_rviz_plugins を使うことと、Dev Container のイメージに入っていることを書く（handbook の ros2-workspace.md のテンプレートに従う）。
 
 ## 9. rabbits_gui に足すもの
