@@ -35,10 +35,15 @@ MotorPlotNode::MotorPlotNode(const rclcpp::NodeOptions & options)
     peaks_.emplace(short_names[i], PeakHold(hold_ns));
     effort_pubs_[short_names[i]] = this->create_publisher<std_msgs::msg::Float32>(
       "plot/" + short_names[i] + "/effort", 10);
+    temperature_pubs_[short_names[i]] = this->create_publisher<std_msgs::msg::Float32>(
+      "plot/" + short_names[i] + "/temperature", 10);
   }
   joint_sub_ = this->create_subscription<sensor_msgs::msg::JointState>(
     "motor_joint_states", 10,
     std::bind(&MotorPlotNode::JointStateCB, this, std::placeholders::_1));
+  status_sub_ = this->create_subscription<rabbits_msgs::msg::MotorStatus>(
+    "motor_status", 10,
+    std::bind(&MotorPlotNode::MotorStatusCB, this, std::placeholders::_1));
 }
 
 void MotorPlotNode::JointStateCB(const sensor_msgs::msg::JointState::SharedPtr msg)
@@ -50,6 +55,15 @@ void MotorPlotNode::JointStateCB(const sensor_msgs::msg::JointState::SharedPtr m
     std_msgs::msg::Float32 out;
     out.data = peaks_.at(value.short_name).Add(now_ns, value.value);
     effort_pubs_[value.short_name]->publish(out);
+  }
+}
+
+void MotorPlotNode::MotorStatusCB(const rabbits_msgs::msg::MotorStatus::SharedPtr msg)
+{
+  for (const PlotValue & value : TemperaturePlotValues(joints_, msg->name, msg->temperature)) {
+    std_msgs::msg::Float32 out;
+    out.data = value.value;
+    temperature_pubs_[value.short_name]->publish(out);
   }
 }
 

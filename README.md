@@ -16,7 +16,7 @@
 | `replay_bake` | 記録した bag から、再生用 bag と索引を作るコマンド |
 | `PlaybackPanel` | bag の再生を操作する rviz のパネル（再生 / 一時停止、速度、スライダー、復電へのジャンプ） |
 | `InputPanel` | 操作者の入力（キーとマウス）を、キー配置の絵で見せる rviz のパネル |
-| `motor_plot_node` | グラフ用に、モータごとの effort を 1 本ずつのトピックで出すノード |
+| `motor_plot_node` | グラフ用に、モータごとの effort と温度を 1 本ずつのトピックで出すノード |
 | `status_text_node` | モード・HP・熱量のテキストを出すノード |
 | `launch/gamma_replay_view.launch.py` | bag の再生の表示一式（2 体の表示、グラフとテキスト用のノード、パネルつきの rviz2） |
 | `rviz/gamma_replay.rviz` | 再生用の rviz 設定。`gamma.rviz` に、モータごとのグラフ、テキスト、入力パネル、再生パネルを足したもの |
@@ -75,9 +75,10 @@
 |---|---|---|---|
 | 入力 | `/clock` | `rosgraph_msgs/Clock` | 再生の時刻。全ノードを sim time で動かす |
 | 入力 | `/motor_joint_states`、`/motor_commands`、`/imu/data` | | `gamma_rviz.launch.py` と同じ |
+| 入力 | `/motor_status` | | `motor_plot_node` と同じ |
 | 入力 | `/reference_command`、`/game_data_robot` | | `status_text_node` と同じ |
 | 入力 | `/game_data_input` | | `InputPanel` と同じ |
-| 出力 | `/plot/<短い名前>/effort` | | `motor_plot_node` と同じ |
+| 出力 | `/plot/<短い名前>/effort`、`/plot/<短い名前>/temperature` | | `motor_plot_node` と同じ |
 | 出力 | `/status_text` | | `status_text_node` と同じ |
 | TF | | | `gamma_rviz.launch.py` と同じ |
 
@@ -102,7 +103,9 @@ rviz2 のノードの上で動く。
 | 向き | トピック | 型 | 内容 |
 |---|---|---|---|
 | 入力 | `motor_joint_states` | `sensor_msgs/JointState` | モータのフィードバック |
+| 入力 | `motor_status` | `rabbits_msgs/MotorStatus` | モータの温度 |
 | 出力 | `plot/<短い名前>/effort` | `std_msgs/Float32` | effort の絶対値の、直近 `peak_hold` 秒の最大値。入力を受けるたびに出す。入力に無い関節の分は出さない |
+| 出力 | `plot/<短い名前>/temperature` | `std_msgs/Float32` | 温度 [℃]。受けた値をそのまま、入力を受けるたびに出す。入力に無い関節の分は出さない |
 
 | パラメータ | 既定 | 内容 |
 |---|---|---|
@@ -170,7 +173,9 @@ ros2 launch rabbits_gui gamma_replay_view.launch.py \
 | 場所 | 内容 |
 |---|---|
 | 3D ビュー | Command（不透明）と Actual（半透明）の 2 体 |
-| 3D ビューの左 | モータごとのトルク / 電流のグラフ。左の列が Yaw と車輪、右の列が Pitch と脚。横幅は直近の 10 秒前後。枠の下端が 0、上端が上限（Yaw 8 A、Pitch 0.5 Nm、車輪 1.35 Nm、脚 4.0 Nm）。上限の 25 % から色が変わり始め、75 % 以上で真っ赤になる |
+| 3D ビューの左 | モータごとのグラフ。トルク / 電流と、その右隣に温度。左の 2 枚が Yaw と車輪、右の 2 枚が Pitch と脚。横幅は直近の 10 秒前後 |
+| トルク / 電流のグラフ | 枠の下端が 0、上端が上限（Yaw 8 A、Pitch 0.5 Nm、車輪 1.35 Nm、脚 4.0 Nm）。上限の 25 % から色が緑から赤へ変わり始め、75 % 以上で真っ赤になる |
+| 温度のグラフ | 枠の下端が 20 ℃、上端が 80 ℃。35 ℃ から色が変わり始め、65 ℃ 以上で真っ赤になる |
 | 3D ビューの上 | モード（無限回転 / しゃがみ / リーン 左・右 / 低速。どれでもなければ通常）、HP、熱量 |
 | 下の左 | 入力パネル。押しているキーとマウスのボタンが青くなる。黄色の矢印はマウスの移動量 |
 | 下の右 | 再生パネル |
@@ -205,7 +210,8 @@ colcon test-result --verbose
 - グラフの線と数値は、直近 0.1 秒の最大値。rviz のグラフは画面を 1 回描くごとに値を 1 つしか取り込まないので、短い山を取りこぼさないように、山を 0.1 秒のあいだ出し続けている。山は実際より 0.1 秒ほど長く見える
 - グラフの横幅（時間）は、rviz が画面を描く速さで変わる。毎秒 20〜27 回なら 7〜10 秒
 - パネルとテキストは日本語を出す。日本語のフォントが無い環境では、文字が □ になる
-- rviz 設定には温度のグラフ（`plot/<短い名前>/temperature`）も置いてあるが、このトピックを出すノードが無いので、表示されない
+- `motor_status` が入っていない古い bag では、温度のグラフは出ない（枠も出ず、トルク / 電流の右隣が空く）
+- 値が範囲を超えると、線は枠の上で切れる。値は、グラフに出る数値で読む
 - 入力パネルと HP・熱量は、bag の時刻で 0.5 秒 / 1 秒届かなければ、薄くなる / `--` になる。再生を一時停止している間は、止めた時点の内容を出したままにする
 - プレーヤーは `--loop` を付けて起動する。付けないと bag の末尾でプレーヤーが終わり、パネルから戻れなくなる
 - `replay_bake` は元の bag を書き換えない。元の bag のフォルダの中は、出力先にできない

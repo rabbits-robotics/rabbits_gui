@@ -101,7 +101,7 @@ Visualization Manager:
       Overtake Color Properties: true
       Align Bottom: false
       top: 6
-      left: 490
+      left: 648
       width: 500
       height: 56
       text size: 14
@@ -118,14 +118,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
       left: 8
       top: 6
       auto scale: false
       max value: 6
       min value: 2
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -145,22 +145,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 74
+      width: 108
+      height: 110
+      left: 212
+      top: 6
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -172,14 +172,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
-      left: 246
+      left: 328
       top: 6
       auto scale: false
       max value: 0.375
       min value: 0.125
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -199,22 +199,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 136
+      width: 108
+      height: 110
+      left: 532
+      top: 6
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -226,14 +226,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
       left: 8
       top: 142
       auto scale: false
       max value: 1.0125
       min value: 0.3375
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -253,22 +253,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 198
+      width: 108
+      height: 110
+      left: 212
+      top: 142
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -280,14 +280,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
       left: 8
       top: 278
       auto scale: false
       max value: 1.0125
       min value: 0.3375
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -307,22 +307,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 260
+      width: 108
+      height: 110
+      left: 212
+      top: 278
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -334,14 +334,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
       left: 8
       top: 414
       auto scale: false
       max value: 1.0125
       min value: 0.3375
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -361,22 +361,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 322
+      width: 108
+      height: 110
+      left: 212
+      top: 414
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -388,14 +388,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
       left: 8
       top: 550
       auto scale: false
       max value: 1.0125
       min value: 0.3375
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -415,22 +415,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 384
+      width: 108
+      height: 110
+      left: 212
+      top: 550
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -442,14 +442,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
-      left: 246
+      left: 328
       top: 142
       auto scale: false
       max value: 3
       min value: 1
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -469,22 +469,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 446
+      width: 108
+      height: 110
+      left: 532
+      top: 142
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -496,14 +496,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
-      left: 246
+      left: 328
       top: 278
       auto scale: false
       max value: 3
       min value: 1
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -523,22 +523,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 508
+      width: 108
+      height: 110
+      left: 532
+      top: 278
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -550,14 +550,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
-      left: 246
+      left: 328
       top: 414
       auto scale: false
       max value: 3
       min value: 1
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -577,22 +577,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 570
+      width: 108
+      height: 110
+      left: 532
+      top: 414
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -604,14 +604,14 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 230
+      width: 200
       height: 110
-      left: 246
+      left: 328
       top: 550
       auto scale: false
       max value: 3
       min value: 1
-      foreground color: 25; 255; 240
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
@@ -631,22 +631,22 @@ Visualization Manager:
       Value: true
       Show Value: true
       Buffer length: 200
-      width: 104
-      height: 52
-      left: 490
-      top: 632
+      width: 108
+      height: 110
+      left: 532
+      top: 550
       auto scale: false
-      max value: 80
-      min value: 0
-      foreground color: 25; 255; 240
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -674,8 +674,8 @@ Visualization Manager:
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 0
-        Y: 0
+        X: 0.31
+        Y: -0.3
         Z: 0.05
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806

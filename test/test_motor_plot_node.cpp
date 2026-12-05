@@ -13,6 +13,8 @@
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <std_msgs/msg/float32.hpp>
 
+#include <rabbits_msgs/msg/motor_status.hpp>
+
 #include "rabbits_gui/node/motor_plot_node.hpp"
 
 namespace
@@ -135,6 +137,44 @@ TEST_F(MotorPlotNodeTest, PublishesAbsoluteEffortPerJoint)
   ASSERT_TRUE(SpinUntil(executor, both_received));
   EXPECT_FLOAT_EQ(received["yaw"][0], 7.9f);
   EXPECT_FLOAT_EQ(received["leg_bl"][0], 0.91f);
+}
+
+TEST_F(MotorPlotNodeTest, PublishesTemperaturePerJoint)
+{
+  auto node = std::make_shared<MotorPlotNode>(
+    Options({"yaw_joint", "left_back_leg_joint"}, {"yaw", "leg_bl"}));
+  auto helper = std::make_shared<rclcpp::Node>("motor_plot_node_test");
+  std::map<std::string, std::vector<float>> received;
+  std::vector<rclcpp::Subscription<std_msgs::msg::Float32>::SharedPtr> subs;
+  for (const std::string name : {"yaw", "leg_bl"}) {
+    subs.push_back(
+      helper->create_subscription<std_msgs::msg::Float32>(
+        "plot/" + name + "/temperature", 10,
+        [&received, name](const std_msgs::msg::Float32 & msg) {
+          received[name].push_back(msg.data);
+        }));
+  }
+  auto pub = helper->create_publisher<rabbits_msgs::msg::MotorStatus>("motor_status", 10);
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
+  executor.add_node(helper);
+  const auto connected = [&]() {
+      return pub->get_subscription_count() == 1 && subs[0]->get_publisher_count() == 1 &&
+             subs[1]->get_publisher_count() == 1;
+    };
+  ASSERT_TRUE(SpinUntil(executor, connected));
+
+  rabbits_msgs::msg::MotorStatus msg;
+  msg.name = {"left_back_leg_joint", "pitch_joint", "yaw_joint"};  // 並びはパラメータと違う
+  msg.temperature = {52.5f, 33.0f, 41.0f};
+  msg.error = {0, 0, 0};
+  pub->publish(msg);
+  const auto both_received = [&]() {
+      return received["yaw"].size() == 1 && received["leg_bl"].size() == 1;
+    };
+  ASSERT_TRUE(SpinUntil(executor, both_received));
+  EXPECT_FLOAT_EQ(received["yaw"][0], 41.0f);
+  EXPECT_FLOAT_EQ(received["leg_bl"][0], 52.5f);
 }
 
 TEST_F(MotorPlotNodeTest, HoldsThePeakForPeakHoldSeconds)

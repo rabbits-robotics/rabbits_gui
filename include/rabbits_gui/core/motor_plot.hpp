@@ -18,6 +18,14 @@ std::vector<PlotValue> EffortPlotValues(
   const std::vector<PlotJoint> & joints, const std::vector<std::string> & names,
   const std::vector<double> & efforts);
 
+// joints に載っている関節のうち、names にあって temperatures に値があるものだけ、温度を返す（joints の順）。
+//   - 関節は名前で引く
+//   - 値はそのまま返す（絶対値にしない、範囲に収めない）
+//   - NaN は返さない
+std::vector<PlotValue> TemperaturePlotValues(
+  const std::vector<PlotJoint> & joints, const std::vector<std::string> & names,
+  const std::vector<float> & temperatures);
+
 }  // namespace rabbits_gui
 
 #endif  // RABBITS_GUI__CORE__MOTOR_PLOT_HPP_

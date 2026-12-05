@@ -58,10 +58,10 @@ add_executable(replay_bake src/node/replay_bake_node.cpp)
 target_link_libraries(replay_bake rabbits_gui_core)
 ament_target_dependencies(replay_bake rclcpp)
 
-# グラフ（rviz の Plotter2D）用に、モータごとの effort を出す
+# グラフ（rviz の Plotter2D）用に、モータごとの effort と温度を出す
 add_executable(motor_plot_node src/node/motor_plot_node.cpp)
 target_link_libraries(motor_plot_node rabbits_gui_core)
-ament_target_dependencies(motor_plot_node rclcpp sensor_msgs std_msgs)
+ament_target_dependencies(motor_plot_node rclcpp sensor_msgs std_msgs rabbits_msgs)
 
 # 画面の隅に出すテキスト（モード、HP、熱量）を出す
 add_executable(status_text_node src/node/status_text_node.cpp)
@@ -149,7 +149,7 @@ if(BUILD_TESTING)
 
   add_library(motor_plot_node_lib STATIC src/node/motor_plot_node.cpp)
   target_link_libraries(motor_plot_node_lib rabbits_gui_core)
-  ament_target_dependencies(motor_plot_node_lib rclcpp sensor_msgs std_msgs)
+  ament_target_dependencies(motor_plot_node_lib rclcpp sensor_msgs std_msgs rabbits_msgs)
   target_compile_definitions(motor_plot_node_lib PRIVATE RABBITS_GUI_EXCLUDE_MAIN)
 
   ament_add_gtest(test_motor_plot_node test/test_motor_plot_node.cpp)
