@@ -138,6 +138,27 @@ TEST(PlaybackModelTest, AtEndUsesRate)
   EXPECT_TRUE(model.AtEnd(S(1800), 1.0));
 }
 
+// 終点へそのまま飛ぶと、--loop のプレーヤーは頭へ戻ってしまう。飛び先は「自動で止まる位置」までに収める
+TEST(PlaybackModelTest, ClampSeekStopsWhereAutoPauseCatchesIt)
+{
+  const PlaybackModel model(Sample());
+  EXPECT_EQ(model.ClampSeek(S(1500), 1.0), S(1500));    // 途中はそのまま
+  EXPECT_EQ(model.ClampSeek(S(1717), 1.0), S(1716.7));  // 終点 → 0.3 秒手前
+  EXPECT_EQ(model.ClampSeek(S(9999), 1.0), S(1716.7));
+  EXPECT_EQ(model.ClampSeek(S(1717), 2.0), S(1716.4));  // 2 倍速なら 0.6 秒手前
+  EXPECT_EQ(model.ClampSeek(S(0), 1.0), S(1000));       // 始点より前 → 始点
+  EXPECT_TRUE(model.AtEnd(model.ClampSeek(S(1717), 1.0), 1.0));  // 着いた先で自動停止が掛かる
+}
+
+TEST(PlaybackModelTest, ClampSeekOnShortIndexNeverGoesBeforeStart)
+{
+  ReplayIndex index;
+  index.start_ns = S(1000);
+  index.end_ns = S(1000.1);  // 自動停止の余白（0.3 秒）より短い
+  const PlaybackModel model(index);
+  EXPECT_EQ(model.ClampSeek(S(1000.1), 1.0), S(1000));
+}
+
 TEST(PlaybackModelTest, FormatElapsed)
 {
   const PlaybackModel model(Sample());

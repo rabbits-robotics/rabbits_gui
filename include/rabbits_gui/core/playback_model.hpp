@@ -42,6 +42,10 @@ public:
   // now >= end_ns − END_MARGIN_S × max(1, rate) 秒
   bool AtEnd(int64_t now_ns, double rate) const;
 
+  // シークの飛び先を、始点から「終点の手前で自動停止が掛かる位置」までに収める。
+  // プレーヤーは --loop で動くので、終点へそのまま飛ぶと頭へ戻ってしまう
+  int64_t ClampSeek(int64_t t_ns, double rate) const;
+
   // 始点からの経過 "mm:ss.s"。範囲外は丸める
   std::string FormatElapsed(int64_t t_ns) const;
   // 全体の長さ。同じ書式
@@ -54,6 +58,7 @@ public:
 private:
   int64_t Clamp(int64_t t_ns) const;
   int64_t Landing(int64_t jump_ns) const;
+  int64_t EndMarginNs(double rate) const;
 
   ReplayIndex index_;
 };

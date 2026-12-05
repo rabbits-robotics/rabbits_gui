@@ -253,7 +253,7 @@ void PlaybackPanel::OnDragged(int value)
 
 void PlaybackPanel::OnReleased(int value)
 {
-  client_->Seek(model_->TimeFromSlider(value));
+  client_->Seek(model_->ClampSeek(model_->TimeFromSlider(value), client_->rate()));
 }
 
 }  // namespace rabbits_gui

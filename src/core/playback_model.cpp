@@ -84,10 +84,20 @@ std::optional<int64_t> PlaybackModel::PrevJump(int64_t now_ns) const
   return std::nullopt;
 }
 
+int64_t PlaybackModel::EndMarginNs(double rate) const
+{
+  return std::llround(END_MARGIN_S * std::max(1.0, rate) * 1e9);
+}
+
 bool PlaybackModel::AtEnd(int64_t now_ns, double rate) const
 {
-  const double margin_s = END_MARGIN_S * std::max(1.0, rate);
-  return now_ns >= index_.end_ns - std::llround(margin_s * 1e9);
+  return now_ns >= index_.end_ns - EndMarginNs(rate);
+}
+
+int64_t PlaybackModel::ClampSeek(int64_t t_ns, double rate) const
+{
+  const int64_t last = std::max(index_.start_ns, index_.end_ns - EndMarginNs(rate));
+  return std::clamp(t_ns, index_.start_ns, last);
 }
 
 std::string PlaybackModel::FormatElapsed(int64_t t_ns) const
