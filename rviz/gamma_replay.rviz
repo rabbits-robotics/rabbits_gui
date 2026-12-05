@@ -101,8 +101,8 @@ Visualization Manager:
       Overtake Color Properties: true
       Align Bottom: false
       top: 6
-      left: 240
-      width: 420
+      left: 490
+      width: 500
       height: 56
       text size: 14
       line width: 2
@@ -117,23 +117,23 @@ Visualization Manager:
       Topic: /plot/yaw/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
+      Buffer length: 200
+      width: 230
+      height: 110
       left: 8
       top: 6
       auto scale: false
-      max value: 8
-      min value: 0
+      max value: 6
+      min value: 2
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -144,11 +144,11 @@ Visualization Manager:
       Topic: /plot/yaw/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 6
+      left: 490
+      top: 74
       auto scale: false
       max value: 80
       min value: 0
@@ -171,23 +171,23 @@ Visualization Manager:
       Topic: /plot/pitch/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
-      left: 8
-      top: 74
+      Buffer length: 200
+      width: 230
+      height: 110
+      left: 246
+      top: 6
       auto scale: false
-      max value: 1
-      min value: 0
+      max value: 0.375
+      min value: 0.125
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -198,11 +198,11 @@ Visualization Manager:
       Topic: /plot/pitch/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 74
+      left: 490
+      top: 136
       auto scale: false
       max value: 80
       min value: 0
@@ -225,23 +225,23 @@ Visualization Manager:
       Topic: /plot/wheel_fr/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
+      Buffer length: 200
+      width: 230
+      height: 110
       left: 8
       top: 142
       auto scale: false
-      max value: 1.35
-      min value: 0
+      max value: 1.0125
+      min value: 0.3375
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -252,11 +252,11 @@ Visualization Manager:
       Topic: /plot/wheel_fr/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 142
+      left: 490
+      top: 198
       auto scale: false
       max value: 80
       min value: 0
@@ -279,23 +279,23 @@ Visualization Manager:
       Topic: /plot/wheel_fl/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
+      Buffer length: 200
+      width: 230
+      height: 110
       left: 8
-      top: 210
+      top: 278
       auto scale: false
-      max value: 1.35
-      min value: 0
+      max value: 1.0125
+      min value: 0.3375
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -306,11 +306,11 @@ Visualization Manager:
       Topic: /plot/wheel_fl/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 210
+      left: 490
+      top: 260
       auto scale: false
       max value: 80
       min value: 0
@@ -333,23 +333,23 @@ Visualization Manager:
       Topic: /plot/wheel_br/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
+      Buffer length: 200
+      width: 230
+      height: 110
       left: 8
-      top: 278
+      top: 414
       auto scale: false
-      max value: 1.35
-      min value: 0
+      max value: 1.0125
+      min value: 0.3375
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -360,11 +360,11 @@ Visualization Manager:
       Topic: /plot/wheel_br/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 278
+      left: 490
+      top: 322
       auto scale: false
       max value: 80
       min value: 0
@@ -387,23 +387,23 @@ Visualization Manager:
       Topic: /plot/wheel_bl/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
+      Buffer length: 200
+      width: 230
+      height: 110
       left: 8
-      top: 346
+      top: 550
       auto scale: false
-      max value: 1.35
-      min value: 0
+      max value: 1.0125
+      min value: 0.3375
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -414,11 +414,11 @@ Visualization Manager:
       Topic: /plot/wheel_bl/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 346
+      left: 490
+      top: 384
       auto scale: false
       max value: 80
       min value: 0
@@ -441,23 +441,23 @@ Visualization Manager:
       Topic: /plot/leg_fr/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
-      left: 8
-      top: 414
+      Buffer length: 200
+      width: 230
+      height: 110
+      left: 246
+      top: 142
       auto scale: false
-      max value: 4
-      min value: 0
+      max value: 3
+      min value: 1
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -468,11 +468,11 @@ Visualization Manager:
       Topic: /plot/leg_fr/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 414
+      left: 490
+      top: 446
       auto scale: false
       max value: 80
       min value: 0
@@ -495,23 +495,23 @@ Visualization Manager:
       Topic: /plot/leg_fl/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
-      left: 8
-      top: 482
+      Buffer length: 200
+      width: 230
+      height: 110
+      left: 246
+      top: 278
       auto scale: false
-      max value: 4
-      min value: 0
+      max value: 3
+      min value: 1
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -522,11 +522,11 @@ Visualization Manager:
       Topic: /plot/leg_fl/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 482
+      left: 490
+      top: 508
       auto scale: false
       max value: 80
       min value: 0
@@ -549,23 +549,23 @@ Visualization Manager:
       Topic: /plot/leg_br/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
-      left: 8
-      top: 550
+      Buffer length: 200
+      width: 230
+      height: 110
+      left: 246
+      top: 414
       auto scale: false
-      max value: 4
-      min value: 0
+      max value: 3
+      min value: 1
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -576,11 +576,11 @@ Visualization Manager:
       Topic: /plot/leg_br/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 550
+      left: 490
+      top: 570
       auto scale: false
       max value: 80
       min value: 0
@@ -603,23 +603,23 @@ Visualization Manager:
       Topic: /plot/leg_bl/effort
       Value: true
       Show Value: true
-      Buffer length: 500
-      width: 104
-      height: 52
-      left: 8
-      top: 618
+      Buffer length: 200
+      width: 230
+      height: 110
+      left: 246
+      top: 550
       auto scale: false
-      max value: 4
-      min value: 0
+      max value: 3
+      min value: 1
       foreground color: 25; 255; 240
       foreground alpha: 0.9
       background color: 0; 0; 0
       backround alpha: 0.45
-      linewidth: 1
+      linewidth: 2
       border: true
-      text size: 8
+      text size: 10
       auto text size in plot: false
-      text size in plot: 9
+      text size in plot: 12
       show caption: true
       update interval: 0.04
       auto color change: true
@@ -630,11 +630,11 @@ Visualization Manager:
       Topic: /plot/leg_bl/temperature
       Value: true
       Show Value: true
-      Buffer length: 500
+      Buffer length: 200
       width: 104
       height: 52
-      left: 120
-      top: 618
+      left: 490
+      top: 632
       auto scale: false
       max value: 80
       min value: 0

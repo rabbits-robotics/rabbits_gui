@@ -43,6 +43,7 @@ add_library(rabbits_gui_core STATIC
   src/core/bag_scanner.cpp
   src/core/input_history.cpp
   src/core/motor_plot.cpp
+  src/core/peak_hold.cpp
   src/core/playback_model.cpp
   src/core/replay_bake.cpp
   src/core/replay_index.cpp
@@ -167,6 +168,9 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_input_history test/test_input_history.cpp)
   target_link_libraries(test_input_history rabbits_gui_core)
+
+  ament_add_gtest(test_peak_hold test/test_peak_hold.cpp)
+  target_link_libraries(test_peak_hold rabbits_gui_core)
 endif()
 
 ament_package()

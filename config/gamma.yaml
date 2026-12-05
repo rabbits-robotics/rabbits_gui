@@ -16,6 +16,7 @@ motor_plot_node:
              right_front_wheel_joint, left_front_wheel_joint, right_back_wheel_joint, left_back_wheel_joint,
              right_front_leg_joint, left_front_leg_joint, right_back_leg_joint, left_back_leg_joint]
     short_names: [yaw, pitch, wheel_fr, wheel_fl, wheel_br, wheel_bl, leg_fr, leg_fl, leg_br, leg_bl]
+    peak_hold: 0.1   # [s] 山をこの長さだけ出し続ける（実時間）。rviz が画面を描く間隔より長くする
 
 # status_text_node の設定（gamma）。指令（reference_command）からモードを読む決まり。値は rabbits_interface が出しているもの
 status_text_node:

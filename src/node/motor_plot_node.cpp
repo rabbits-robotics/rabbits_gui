@@ -1,5 +1,7 @@
 #include "rabbits_gui/node/motor_plot_node.hpp"
 
+#include <chrono>
+#include <cmath>
 #include <functional>
 #include <memory>
 #include <stdexcept>
@@ -20,11 +22,17 @@ MotorPlotNode::MotorPlotNode(const rclcpp::NodeOptions & options)
     throw std::invalid_argument(
             "joints and short_names must be non-empty and have the same length");
   }
+  const double peak_hold = this->declare_parameter<double>("peak_hold", 0.1);
+  if (!(peak_hold >= 0.0)) {
+    throw std::invalid_argument("peak_hold must be 0 or more");
+  }
+  const int64_t hold_ns = std::llround(peak_hold * 1e9);
   for (size_t i = 0; i < joints.size(); ++i) {
     if (effort_pubs_.count(short_names[i]) != 0) {
       throw std::invalid_argument("short_names has a duplicate: " + short_names[i]);
     }
     joints_.push_back({joints[i], short_names[i]});
+    peaks_.emplace(short_names[i], PeakHold(hold_ns));
     effort_pubs_[short_names[i]] = this->create_publisher<std_msgs::msg::Float32>(
       "plot/" + short_names[i] + "/effort", 10);
   }
@@ -35,9 +43,12 @@ MotorPlotNode::MotorPlotNode(const rclcpp::NodeOptions & options)
 
 void MotorPlotNode::JointStateCB(const sensor_msgs::msg::JointState::SharedPtr msg)
 {
+  // 山を出し続ける長さは、画面を描く間隔に合わせるので、bag の時刻（sim time）ではなく実時間で数える
+  const int64_t now_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+    std::chrono::steady_clock::now().time_since_epoch()).count();
   for (const PlotValue & value : EffortPlotValues(joints_, msg->name, msg->effort)) {
     std_msgs::msg::Float32 out;
-    out.data = value.value;
+    out.data = peaks_.at(value.short_name).Add(now_ns, value.value);
     effort_pubs_[value.short_name]->publish(out);
   }
 }

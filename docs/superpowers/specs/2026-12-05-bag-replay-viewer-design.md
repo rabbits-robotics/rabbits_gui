@@ -266,13 +266,14 @@ void CalcBodyVel(
 
 | トピック | 型 | 内容 |
 |---|---|---|
-| `plot/<短い名前>/effort` | `std_msgs/Float32` | effort の絶対値（Yaw は [A]、ほかは [Nm]） |
+| `plot/<短い名前>/effort` | `std_msgs/Float32` | effort の絶対値の、直近 `peak_hold` 秒（既定 0.1 秒）の最大値（Yaw は [A]、ほかは [Nm]） |
 | `plot/<短い名前>/temperature` | `std_msgs/Float32` | 温度 [℃] |
 
 - 関節名 → 短い名前の対応は `config/gamma.yaml` に置く（`yaw` / `pitch` / `wheel_fr` / `wheel_fl` / `wheel_br` / `wheel_bl` / `leg_fr` / `leg_fl` / `leg_br` / `leg_bl`）。
-- 内部状態を持たない。メッセージに無い関節は出さない（関節数は復電直後に増減する）。
+- メッセージに無い関節は出さない（関節数は復電直後に増減する）。
 - 絶対値にするのは、Plotter2D の色が負の値で変わらないため（3 節）。
-- gtest: 名前で引く（並びが変わっても同じ）、無い関節は出ない、負の effort が正で出る。
+- 山を `peak_hold` 秒のあいだ出し続ける。Plotter2D は画面を 1 回描くごとに最新の値を 1 つしか取り込まない（毎秒 17〜28 個）ので、100 Hz の値をそのまま出すと、描く間隔より短い山が写らないことがある。持つ状態はこの直近 `peak_hold` 秒ぶんの値だけで、実時間で数える（bag の時刻ではない）。どこへ飛んでも 0.1 秒で入れ替わる。
+- gtest: 名前で引く（並びが変わっても同じ）、無い関節は出ない、負の effort が正で出る、山が `peak_hold` 秒のあいだ出続けて、過ぎたら消える。
 
 ### 9.2 `status_text_node`
 
@@ -310,12 +311,15 @@ HP 180 / 200   熱量 40 / 90
 ### 9.5 rviz 設定と launch
 
 - `rviz/gamma_replay.rviz`: 固定フレーム `odom`。RobotModel × 3（Ref / Cmd / Act）、TFTrajectory（`base_footprint`、`duration` 20 秒）、テキスト、Plotter2D × 20、パネル 2 つ。既存の `rviz/gamma.rviz`（ライブ用）は変えない。
-- Plotter2D の設定: `auto scale` は切、`min value` 0、`max value` は下の表、`auto color change` 入、`Buffer length` は 5 秒ぶん。
+- Plotter2D の設定: `auto scale` は切、`auto color change` 入。
+  - 範囲: 下の表の上限を L として、`min value` = L / 4、`max value` = 3L / 4 にする。Plotter2D は設定した範囲の上下に (max − min) / 2 の余白を足して描くので、こうすると枠の下端が 0、上端が L になる。色は L の 25 % から変わり始め、75 % で真っ赤になる。
+  - `Buffer length` は 200。Plotter2D は画面を 1 回描くごとに 1 つ取り込むので、横幅は 10 秒前後になる（描く速さで変わる）。
+  - トルク / 電流の 10 枚は 230 × 110 を 2 列 × 5 行に並べる（左の列が Yaw と車輪 4 つ、右の列が Pitch と脚 4 つ）。温度の 10 枚は 104 × 52 のまま 3 列目に置き、範囲は 0〜80 のまま。大きさと範囲は、温度を出す段で決め直す。
 
-| グラフ | `max value` | 根拠 |
+| グラフ | 上限 | 根拠 |
 |---|---|---|
 | Yaw [A] | 8.0 | ファームの上限 |
-| Pitch [Nm] | 1.0 | 仮。作る人がファームの上限から決める |
+| Pitch [Nm] | 0.5 | 仮。ファームに上限が無い。実際の値は 0.1 Nm 前後 |
 | 車輪 [Nm] | 1.35 | 定格 |
 | 脚 [Nm] | 4.0 | `LEG_TORQUE_LIMIT` |
 | 温度 [℃] | 80 | `LEG_TEMP_LIMIT`（全モータ共通で使う） |

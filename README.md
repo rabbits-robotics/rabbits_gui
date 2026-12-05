@@ -12,7 +12,7 @@
 | `imu_footprint_node` | IMU の傾きで Actual の胴体を置くノード |
 | `launch/gamma_rviz.launch.py` | 2 体の表示一式（ミキサー × 2、robot_state_publisher × 2、`imu_footprint_node`、rviz2） |
 | `rviz/gamma.rviz` | RobotModel を 2 つ置いた rviz 設定。Command は不透明、Actual は半透明 |
-| `config/gamma.yaml` | `imu_footprint_node` の設定 |
+| `config/gamma.yaml` | `imu_footprint_node`、`motor_plot_node`、`status_text_node` の設定 |
 | `replay_bake` | 記録した bag から、再生用 bag と索引を作るコマンド |
 | `PlaybackPanel` | bag の再生を操作する rviz のパネル（再生 / 一時停止、速度、スライダー、復電へのジャンプ） |
 | `InputPanel` | 操作者の入力（キーとマウス）を、キー配置の絵で見せる rviz のパネル |
@@ -75,6 +75,10 @@
 |---|---|---|---|
 | 入力 | `/clock` | `rosgraph_msgs/Clock` | 再生の時刻。全ノードを sim time で動かす |
 | 入力 | `/motor_joint_states`、`/motor_commands`、`/imu/data` | | `gamma_rviz.launch.py` と同じ |
+| 入力 | `/reference_command`、`/game_data_robot` | | `status_text_node` と同じ |
+| 入力 | `/game_data_input` | | `InputPanel` と同じ |
+| 出力 | `/plot/<短い名前>/effort` | | `motor_plot_node` と同じ |
+| 出力 | `/status_text` | | `status_text_node` と同じ |
 | TF | | | `gamma_rviz.launch.py` と同じ |
 
 ### PlaybackPanel
@@ -98,12 +102,13 @@ rviz2 のノードの上で動く。
 | 向き | トピック | 型 | 内容 |
 |---|---|---|---|
 | 入力 | `motor_joint_states` | `sensor_msgs/JointState` | モータのフィードバック |
-| 出力 | `plot/<短い名前>/effort` | `std_msgs/Float32` | effort の絶対値。入力を受けるたびに出す。入力に無い関節の分は出さない |
+| 出力 | `plot/<短い名前>/effort` | `std_msgs/Float32` | effort の絶対値の、直近 `peak_hold` 秒の最大値。入力を受けるたびに出す。入力に無い関節の分は出さない |
 
 | パラメータ | 既定 | 内容 |
 |---|---|---|
 | `joints` | （必須） | 関節名の並び |
 | `short_names` | （必須） | トピック名に使う短い名前の並び。`joints` と同じ長さ |
+| `peak_hold` | `0.1` | [s] 山を出し続ける長さ（実時間）。`0` なら絶対値をそのまま出す |
 
 ### status_text_node
 
@@ -165,7 +170,7 @@ ros2 launch rabbits_gui gamma_replay_view.launch.py \
 | 場所 | 内容 |
 |---|---|
 | 3D ビュー | Command（不透明）と Actual（半透明）の 2 体 |
-| 3D ビューの左端 | モータごとのトルク / 電流のグラフ。直近 5 秒。値が上限（Yaw 8 A、Pitch 1.0 Nm、車輪 1.35 Nm、脚 4.0 Nm）に近づくと赤くなる |
+| 3D ビューの左 | モータごとのトルク / 電流のグラフ。左の列が Yaw と車輪、右の列が Pitch と脚。横幅は直近の 10 秒前後。枠の下端が 0、上端が上限（Yaw 8 A、Pitch 0.5 Nm、車輪 1.35 Nm、脚 4.0 Nm）。上限の 25 % から色が変わり始め、75 % 以上で真っ赤になる |
 | 3D ビューの上 | モード（無限回転 / しゃがみ / リーン 左・右 / 低速。どれでもなければ通常）、HP、熱量 |
 | 下の左 | 入力パネル。押しているキーとマウスのボタンが青くなる。黄色の矢印はマウスの移動量 |
 | 下の右 | 再生パネル |
@@ -197,6 +202,9 @@ colcon test-result --verbose
 - bag の再生は、全ノードを sim time で動かす。sim time でないと、巻き戻したときに関節の TF が出なくなり、モデルが固まる
 - グラフとテキストの表示は jsk_rviz_plugins（Plotter2D、String）を使う。入っていない環境では、rviz2 は動き、モデルと 2 つのパネルも使えるが、グラフとテキストだけが出ない（Displays にエラーの印が付く）
 - グラフのトルク / 電流は絶対値で、向きは分からない。グラフに出る数値は線に重なって描かれる
+- グラフの線と数値は、直近 0.1 秒の最大値。rviz のグラフは画面を 1 回描くごとに値を 1 つしか取り込まないので、短い山を取りこぼさないように、山を 0.1 秒のあいだ出し続けている。山は実際より 0.1 秒ほど長く見える
+- グラフの横幅（時間）は、rviz が画面を描く速さで変わる。毎秒 20〜27 回なら 7〜10 秒
+- パネルとテキストは日本語を出す。日本語のフォントが無い環境では、文字が □ になる
 - rviz 設定には温度のグラフ（`plot/<短い名前>/temperature`）も置いてあるが、このトピックを出すノードが無いので、表示されない
 - 入力パネルと HP・熱量は、bag の時刻で 0.5 秒 / 1 秒届かなければ、薄くなる / `--` になる。再生を一時停止している間は、止めた時点の内容を出したままにする
 - プレーヤーは `--loop` を付けて起動する。付けないと bag の末尾でプレーヤーが終わり、パネルから戻れなくなる
