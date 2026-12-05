@@ -5,7 +5,7 @@ Panels:
     Property Tree Widget:
       Expanded: ~
       Splitter Ratio: 0.5
-    Tree Height: 423
+    Tree Height: 318
   - Class: rviz_common/Views
     Expanded:
       - /Current View1
@@ -13,8 +13,10 @@ Panels:
     Splitter Ratio: 0.5
   - Class: rabbits_gui/InputPanel
     Name: InputPanel
+    Placed: true
   - Class: rabbits_gui/PlaybackPanel
     Name: PlaybackPanel
+    Placed: true
 Visualization Manager:
   Class: ""
   Displays:
@@ -77,7 +79,7 @@ Visualization Manager:
       Value: true
       Visual Enabled: true
     - Class: rviz_default_plugins/TF
-      Enabled: false
+      Enabled: true
       Filter (blacklist): ""
       Filter (whitelist): ""
       Frame Timeout: 15
@@ -91,15 +93,15 @@ Visualization Manager:
       Tree:
         {}
       Update Interval: 0
-      Value: false
+      Value: true
     - Class: jsk_rviz_plugin/TFTrajectory
       Enabled: true
       Name: Trajectory
       Value: true
-      color: 255; 220; 0
+      color: 0; 255; 255
       duration: 20
       frame: base_footprint
-      line_width: 0.01
+      line_width: 0.005
     - Class: jsk_rviz_plugin/String
       Enabled: true
       Name: Status
@@ -675,25 +677,25 @@ Visualization Manager:
   Views:
     Current:
       Class: rviz_default_plugins/Orbit
-      Distance: 1.2
+      Distance: 0.9
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
         Swap Stereo Eyes: false
         Value: false
       Focal Point:
-        X: 0.31
-        Y: -0.3
-        Z: 0.05
+        X: 0.17
+        Y: -0.22
+        Z: 0.17
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.45
+      Pitch: 0.43
       Target Frame: base_position
       Value: Orbit (rviz)
-      Yaw: 0.8
+      Yaw: 0.62
     Saved: ~
 Window Geometry:
   InputPanel:
@@ -701,13 +703,13 @@ Window Geometry:
   PlaybackPanel:
     collapsed: false
   Displays:
-    collapsed: false
+    collapsed: true
   Height: 999
-  Hide Left Dock: false
+  Hide Left Dock: true
   Hide Right Dock: false
-  QMainWindow State: 000000ff00000000fd00000001000000000000019b00000391fc0200000002fb000000100044006900730070006c006100790073010000003b00000228000000c700fffffffb0000000a00560069006500770073010000026900000163000000a000ffffff000005d30000039100000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  QMainWindow State: 000000ff00000000fd00000002000000000000019b000002e5fc0200000002fb000000100044006900730070006c006100790073000000003b000001bf000000c700fffffffb0000000a00560069006500770073000000020000000120000000a000ffffff0000000300000774000000a6fc0100000002fb000000140049006e00700075007400500061006e0065006c01000000000000014c0000014c0000014cfb0000001a0050006c00610079006200610063006b00500061006e0065006c010000014c00000628000002c200ffffff00000774000002e500000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
   Views:
-    collapsed: false
+    collapsed: true
   Width: 1908
   X: 1920
   Y: 0

@@ -61,7 +61,7 @@ add_library(rabbits_gui_bake STATIC
 )
 set_target_properties(rabbits_gui_bake PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(rabbits_gui_bake rabbits_gui_core)
-ament_target_dependencies(rabbits_gui_bake rclcpp sensor_msgs tf2 tf2_msgs)
+ament_target_dependencies(rabbits_gui_bake rclcpp sensor_msgs tf2_msgs)
 
 # 元の bag から再生用 bag と索引を作る
 add_executable(replay_bake src/node/replay_bake_node.cpp)

@@ -17,7 +17,6 @@
 #include <rosbag2_cpp/writer.hpp>
 #include <rosbag2_storage/storage_options.hpp>
 #include <rosbag2_storage/topic_metadata.hpp>
-#include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <std_msgs/msg/empty.hpp>
 #include <tf2_msgs/msg/tf_message.hpp>
@@ -34,7 +33,6 @@ namespace
 using rabbits_gui::AddedMessage;
 using rabbits_gui::OdometryAddon;
 using rabbits_gui::OdometryAddonConfig;
-using sensor_msgs::msg::Imu;
 using sensor_msgs::msg::JointState;
 using tf2_msgs::msg::TFMessage;
 
@@ -53,7 +51,6 @@ OdometryAddonConfig Config()
   OdometryAddonConfig c;
   c.odometry.wheel_d = WHEEL_D;
   c.odometry.body_d = BODY_D;
-  c.odometry.imu_settle_ns = 0;  // IMU を届いた瞬間から使う（待つ決まりは OdometryIntegrator のテストで見る）
   c.wheel_joints = {"right_front_wheel_joint", "left_front_wheel_joint",
     "right_back_wheel_joint", "left_back_wheel_joint"};
   return c;
@@ -90,8 +87,8 @@ void Send(
   addon.OnMessage(topic, t_ns, cdr.data(), cdr.size(), out);
 }
 
-// 車体の速度（vx, vy, wz）で走っているときの joint_states。首 Yaw の実角も入れる
-JointState Joints(double vx, double vy, double wz, double neck_yaw = 0.0)
+// 車体の速度（vx, vy, wz）で走っているときの joint_states
+JointState Joints(double vx, double vy, double wz)
 {
   rabcl::OmniDrive omni(WHEEL_D, BODY_D);
   double w[4];
@@ -99,17 +96,8 @@ JointState Joints(double vx, double vy, double wz, double neck_yaw = 0.0)
   JointState msg;
   msg.name = {"yaw_joint", "pitch_joint", "right_front_wheel_joint", "left_front_wheel_joint",
     "right_back_wheel_joint", "left_back_wheel_joint"};
-  msg.position = {neck_yaw, 0.0, 0.0, 0.0, 0.0, 0.0};
+  msg.position = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
   msg.velocity = {0.0, 0.0, w[0], w[1], w[2], w[3]};
-  return msg;
-}
-
-// ヨーだけ回した IMU
-Imu ImuYaw(double yaw)
-{
-  Imu msg;
-  msg.orientation.z = std::sin(yaw / 2.0);
-  msg.orientation.w = std::cos(yaw / 2.0);
   return msg;
 }
 
@@ -253,48 +241,6 @@ TEST(OdometryAddon, VelocityShorterThanNamesIsSkipped)
   EXPECT_DOUBLE_EQ(Decode(out.back()).transforms[0].transform.translation.x, 0.0);
 }
 
-TEST(OdometryAddon, ImuYawAndNeckYawAreUsed)
-{
-  OdometryAddon addon(Config());
-  std::vector<AddedMessage> out;
-  addon.Begin(Scan());
-  for (int64_t t = START + TICK; t <= START + S(1.0); t += TICK) {
-    // 頭は地面に対して動かず（IMU のヨー 0）、首が −1.0 rad へ回る = 胴体が +1.0 rad 回った。車輪は止まっている
-    const double neck = -1.0 * (t - START) * 1e-9;
-    Send(addon, "/imu/data", t - 2'000'000, ImuYaw(0.0), out);
-    Send(addon, "/joint_states", t, Joints(0.0, 0.0, 0.0, neck), out);
-  }
-  // IMU は、その前に届いた joint_states の首の角度と組になる（10 ms 前の値）
-  EXPECT_NEAR(YawOf(Decode(out.back())), 0.99, 0.02);
-}
-
-TEST(OdometryAddon, InvalidQuaternionIsIgnored)
-{
-  const auto run = [](const Imu * imu) {
-      OdometryAddon addon(Config());
-      std::vector<AddedMessage> out;
-      addon.Begin(Scan());
-      for (int64_t t = START + TICK; t <= START + S(1.0); t += TICK) {
-        if (imu != nullptr) {
-          Send(addon, "/imu/data", t - 2'000'000, *imu, out);
-        }
-        Send(addon, "/joint_states", t, Joints(0.0, 0.0, 1.0), out);
-      }
-      return YawOf(Decode(out.back()));
-    };
-  const double from_wheels = run(nullptr);
-  EXPECT_NEAR(from_wheels, 0.99, 0.01);
-  Imu zero;
-  zero.orientation.w = 0.0;  // 四元数が全部 0
-  EXPECT_DOUBLE_EQ(run(&zero), from_wheels);
-  Imu nan = ImuYaw(0.0);
-  nan.orientation.z = std::numeric_limits<double>::quiet_NaN();
-  EXPECT_DOUBLE_EQ(run(&nan), from_wheels);
-  // 有効な IMU なら、そちらを使う（ヨー 0 のまま = 回っていない）
-  const Imu still = ImuYaw(0.0);
-  EXPECT_NEAR(run(&still), 0.0, 1e-6);
-}
-
 TEST(OdometryAddon, MalformedMessagesAreIgnored)
 {
   OdometryAddon addon(Config());
@@ -303,6 +249,7 @@ TEST(OdometryAddon, MalformedMessagesAreIgnored)
   const std::vector<uint8_t> garbage = {0x00, 0x01, 0x00, 0x00, 0xff, 0xff, 0xff, 0x7f, 0x01};
   EXPECT_NO_THROW(
     addon.OnMessage("/joint_states", START + S(0.01), garbage.data(), garbage.size(), out));
+  // IMU は使わない。壊れたものが来ても、読まずに通す
   EXPECT_NO_THROW(
     addon.OnMessage("/imu/data", START + S(0.02), garbage.data(), garbage.size(), out));
   EXPECT_NO_THROW(addon.OnMessage("/joint_states", START + S(0.03), garbage.data(), 0, out));
@@ -347,6 +294,39 @@ TEST(OdometryAddon, InvalidConfigThrows)
   OdometryAddonConfig three = Config();
   three.wheel_joints.pop_back();
   EXPECT_THROW(OdometryAddon addon(three), std::invalid_argument);
+}
+
+// ---- 位置を積分しない設定（定数を渡さずに焼き込むとき）----
+
+TEST(OdometryAddon, FixedModeNeedsNoConstants)
+{
+  OdometryAddonConfig config;  // 車輪径も関節名も入れない
+  config.integrate = false;
+  EXPECT_NO_THROW(OdometryAddon addon(config));
+}
+
+TEST(OdometryAddon, FixedModeHoldsOriginAt10Hz)
+{
+  // 再生の rviz 設定は固定フレームが odom なので、位置を積分しないときも、原点に固定の TF が要る
+  OdometryAddonConfig config;
+  config.integrate = false;
+  OdometryAddon addon(config);
+  std::vector<AddedMessage> out;
+  addon.Begin(Scan());
+  Drive(addon, Joints(0.5, 0.0, 1.0), 0.0, 1.0, out);  // 走っている joint_states を流しても、動かない
+  addon.End(START + S(2.0), out);
+  ASSERT_EQ(out.size(), 20u);  // 0.1 秒ごと
+  for (size_t i = 0; i < out.size(); ++i) {
+    EXPECT_EQ(out[i].t_ns, START + static_cast<int64_t>(i + 1) * S(0.1));
+    const TFMessage msg = Decode(out[i]);
+    ASSERT_EQ(msg.transforms.size(), 2u);
+    EXPECT_EQ(msg.transforms[0].header.frame_id, "odom");
+    EXPECT_EQ(msg.transforms[0].child_frame_id, "base_position");
+    EXPECT_EQ(msg.transforms[1].child_frame_id, "base_footprint");
+    EXPECT_DOUBLE_EQ(msg.transforms[0].transform.translation.x, 0.0);
+    EXPECT_DOUBLE_EQ(msg.transforms[0].transform.translation.y, 0.0);
+    EXPECT_DOUBLE_EQ(YawOf(msg), 0.0);
+  }
 }
 
 // ---- 焼き込み（RunBake）に付けたとき ----

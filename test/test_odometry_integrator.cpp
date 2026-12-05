@@ -35,7 +35,6 @@ OdometryConfig Config()
   OdometryConfig c;
   c.wheel_d = WHEEL_D;
   c.body_d = BODY_D;
-  c.imu_settle_ns = 0;  // IMU を届いた瞬間から使う（落ち着くのを待つ決まりは、専用のテストで見る）
   return c;
 }
 
@@ -91,7 +90,7 @@ TEST(OdometryIntegrator, SidewaysMovesAlongY)
   EXPECT_NEAR(pose.y, 0.6, 0.01);
 }
 
-TEST(OdometryIntegrator, RotationTurnsInPlaceWithoutImu)
+TEST(OdometryIntegrator, RotationTurnsInPlace)
 {
   OdometryIntegrator odometry(Config(), START);
   const OdometryPose pose = Drive(odometry, 0.0, 0.0, 1.0, 0.0, 1.0);
@@ -134,119 +133,28 @@ TEST(OdometryIntegrator, WheelSignAndRotSignAreApplied)
   EXPECT_NEAR(Diff(b.yaw, a.yaw), 0.0, 1e-9);
 }
 
-TEST(OdometryIntegrator, ImuHeadingIsUsedWhenFresh)
-{
-  OdometryIntegrator odometry(Config(), START);
-  OdometryPose pose = {};
-  for (int64_t t = START; t <= START + S(1.0); t += TICK) {
-    odometry.OnNeckYaw(t, 0.0);
-    odometry.OnImuYaw(t, 0.5 * (t - START) * 1e-9);
-    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 1.0));
-  }
-  EXPECT_NEAR(pose.yaw, 0.5, 0.01);  // 車輪は 1.0 rad 回ったと言っているが、IMU を取る
-}
-
-TEST(OdometryIntegrator, NeckYawIsSubtractedFromImu)
-{
-  OdometryIntegrator odometry(Config(), START);
-  OdometryPose pose = {};
-  for (int64_t t = START; t <= START + S(1.0); t += TICK) {
-    // 頭は地面に対して動かず（IMU のヨー 0）、首が −1.0 rad へ回る = 胴体が +1.0 rad 回った
-    odometry.OnNeckYaw(t, -1.0 * (t - START) * 1e-9);
-    odometry.OnImuYaw(t, 0.0);
-    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 0.0));
-  }
-  EXPECT_NEAR(pose.yaw, 1.0, 0.01);
-}
-
-TEST(OdometryIntegrator, ImuRestartDoesNotJumpHeading)
-{
-  OdometryIntegrator odometry(Config(), START);
-  OdometryPose pose = {};
-  for (int64_t t = START; t <= START + S(1.0); t += TICK) {
-    odometry.OnNeckYaw(t, 0.0);
-    odometry.OnImuYaw(t, 1.2 * (t - START) * 1e-9);
-    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 0.0));
-  }
-  EXPECT_NEAR(pose.yaw, 1.2, 0.01);
-  // IMU が 1 秒止まる（復電）。車輪も止まっている
-  const OdometryPose before = Drive(odometry, 0.0, 0.0, 0.0, 1.01, 2.0);
-  EXPECT_NEAR(before.yaw, 1.2, 0.01);
-  // IMU のヨーが 0 から届き始める
-  for (int64_t t = START + S(2.01); t <= START + S(3.0); t += TICK) {
-    odometry.OnNeckYaw(t, 0.0);
-    odometry.OnImuYaw(t, 0.0);
-    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 0.0));
-    EXPECT_LT(std::fabs(Diff(pose.yaw, before.yaw)), 0.01) << "at " << (t - START) * 1e-9 << " s";
-  }
-  // つないだあとは、IMU の変化分を追う
-  odometry.OnImuYaw(START + S(3.01), 0.3);
-  pose = odometry.OnWheels(START + S(3.01), Wheels(0.0, 0.0, 0.0));
-  EXPECT_NEAR(pose.yaw, 1.5, 0.01);
-}
-
-TEST(OdometryIntegrator, ImuTimeoutFallsBackToWheels)
-{
-  OdometryIntegrator odometry(Config(), START);
-  OdometryPose pose = {};
-  for (int64_t t = START; t <= START + S(1.0); t += TICK) {
-    odometry.OnNeckYaw(t, 0.0);
-    odometry.OnImuYaw(t, 0.5 * (t - START) * 1e-9);  // 最後の IMU は 1.0 秒
-    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 1.0));
-  }
-  double last = pose.yaw;
-  for (int64_t t = START + S(1.01); t <= START + S(2.5); t += TICK) {
-    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 1.0));
-    const double step = Diff(pose.yaw, last);
-    EXPECT_LT(std::fabs(step), 0.02) << "jump at " << (t - START) * 1e-9 << " s";
-    if (t > START + S(1.6)) {
-      EXPECT_NEAR(step, 0.01, 1e-4) << "at " << (t - START) * 1e-9 << " s";  // 1.0 rad/s × 10 ms
-    } else if (t <= START + S(1.5)) {
-      EXPECT_NEAR(step, 0.0, 1e-9) << "at " << (t - START) * 1e-9 << " s";  // まだ IMU を信じる
-    }
-    last = pose.yaw;
-  }
-}
-
-TEST(OdometryIntegrator, FirstImuSamplesAfterStartAreNotTrusted)
-{
-  // 実機の復電の直後: IMU の最初のサンプルだけヨーが 0 で、0.2 秒後に本来の値（0.62）へ飛ぶ。機体は動いていない
-  OdometryConfig config = Config();
-  config.imu_settle_ns = 500'000'000;
-  OdometryIntegrator odometry(config, START);
-  OdometryPose pose = {};
-  for (int64_t t = START; t <= START + S(2.0); t += TICK) {
-    odometry.OnNeckYaw(t, 0.0);
-    odometry.OnImuYaw(t, t < START + S(0.2) ? 0.0 : 0.62);
-    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 0.0));
-    EXPECT_NEAR(pose.yaw, 0.0, 1e-9) << "at " << (t - START) * 1e-9 << " s";
-  }
-  // 落ち着いたあとは、IMU の変化分を追う
-  odometry.OnImuYaw(START + S(2.01), 0.92);
-  pose = odometry.OnWheels(START + S(2.01), Wheels(0.0, 0.0, 0.0));
-  EXPECT_NEAR(pose.yaw, 0.30, 1e-6);
-}
-
-TEST(OdometryIntegrator, WheelsAreUsedWhileImuSettles)
-{
-  OdometryConfig config = Config();
-  config.imu_settle_ns = 500'000'000;
-  OdometryIntegrator odometry(config, START);
-  OdometryPose pose = {};
-  for (int64_t t = START; t <= START + S(0.4); t += TICK) {
-    odometry.OnNeckYaw(t, 0.0);
-    odometry.OnImuYaw(t, 0.0);  // IMU は「回っていない」と言っている
-    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 1.0));
-  }
-  EXPECT_NEAR(pose.yaw, 0.4, 0.01);  // 落ち着くまでは車輪の旋回速度で進める
-}
-
 TEST(OdometryIntegrator, GapIsNotIntegrated)
 {
   OdometryIntegrator odometry(Config(), START);
   Drive(odometry, 0.5, 0.0, 0.0, 0.0, 1.0);
   const OdometryPose pose = Drive(odometry, 0.5, 0.0, 0.0, 4.0, 5.0);  // 3 秒空く
   EXPECT_NEAR(pose.x, 1.0, 0.02);  // 空いた 3 秒ぶん（1.5 m）は進まない
+}
+
+TEST(OdometryIntegrator, GapIsNotIntegratedForHeading)
+{
+  OdometryIntegrator odometry(Config(), START);
+  Drive(odometry, 0.0, 0.0, 1.0, 0.0, 1.0);
+  const OdometryPose pose = Drive(odometry, 0.0, 0.0, 1.0, 4.0, 5.0);  // 3 秒空く
+  EXPECT_NEAR(pose.yaw, 2.0, 0.02);  // 空いた 3 秒ぶん（3.0 rad）は回らない
+}
+
+TEST(OdometryIntegrator, HeadingWrapsWithinPi)
+{
+  OdometryIntegrator odometry(Config(), START);
+  const OdometryPose pose = Drive(odometry, 0.0, 0.0, 4.0, 0.0, 2.0);  // 8.0 rad 回る
+  EXPECT_LE(std::fabs(pose.yaw), M_PI);
+  EXPECT_NEAR(Diff(pose.yaw, 8.0), 0.0, 0.02);
 }
 
 TEST(OdometryIntegrator, NanWheelIsSkipped)

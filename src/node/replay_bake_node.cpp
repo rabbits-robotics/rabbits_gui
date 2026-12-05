@@ -1,9 +1,10 @@
 // replay_bake: 元の bag から再生用 bag と索引を作って終わる（常駐しない）。
 // パラメータ:
 //   bag（必須。元の bag のフォルダ）、output（既定は <bag>.replay）、force（最新でも作り直す）
-//   odom（既定 true）: オドメトリ（床の上の位置と向き）を /tf に足す。true のときは、次が要る
+//   odom（既定 true）: オドメトリ（床の上の位置と向き）を /tf に足す。false なら、原点に固定の TF を足す
+//     （再生の rviz 設定は固定フレームが odom なので、どちらでも同じ設定で見られる）。true のときは、次が要る
 //     wheel.wheel_d、wheel.body_d、wheel.sign、chassis.rot_sign（偽ファームの定数。rabbits_sim の config/gamma.yaml の値）
-//     wheel_joints（FR, FL, BR, BL の順の関節名）、yaw_joint（既定 yaw_joint）
+//     wheel_joints（FR, FL, BR, BL の順の関節名）
 // 終了コード: 成功 0、失敗 1
 #include <exception>
 #include <memory>
@@ -58,7 +59,6 @@ rabbits_gui::OdometryAddonConfig LoadOdometryConfig(rclcpp::Node & node)
   config.odometry.wheel_sign = Require<double>(node, "wheel.sign");
   config.odometry.rot_sign = Require<double>(node, "chassis.rot_sign");
   config.wheel_joints = Require<std::vector<std::string>>(node, "wheel_joints");
-  config.yaw_joint = node.declare_parameter<std::string>("yaw_joint", config.yaw_joint);
   return config;
 }
 
@@ -82,7 +82,11 @@ int main(int argc, char ** argv)
     try {
       std::unique_ptr<rabbits_gui::OdometryAddon> odometry;
       std::vector<rabbits_gui::BakeAddon *> addons;
-      if (odom) {
+      if (!odom) {
+        rabbits_gui::OdometryAddonConfig fixed;
+        fixed.integrate = false;
+        odometry = std::make_unique<rabbits_gui::OdometryAddon>(fixed);
+      } else {
         try {
           odometry = std::make_unique<rabbits_gui::OdometryAddon>(LoadOdometryConfig(*node));
         } catch (const std::exception & e) {
@@ -92,8 +96,8 @@ int main(int argc, char ** argv)
                   "(rabbits_bringup gamma_replay.launch.py passes them). " +
                   "Pass odom:=false to bake without odometry");
         }
-        addons.push_back(odometry.get());
       }
+      addons.push_back(odometry.get());
       options.params_hash = HashNodeParams(*node);
 
       // Ctrl-C（rclcpp のシグナルハンドラがコンテキストを止める）で、焼き込みを途中でやめる
@@ -113,7 +117,7 @@ int main(int argc, char ** argv)
         index.alive.size(), index.reboot_jumps.size(),
         static_cast<unsigned long>(report.messages_written),
         static_cast<unsigned long>(report.messages_added),
-        odom ? " for odometry" : ", odometry is off");
+        odom ? " for odometry" : " to fix odom at the origin, odometry is off");
     } catch (const std::exception & e) {
       RCLCPP_ERROR(node->get_logger(), "%s", e.what());
       code = 1;

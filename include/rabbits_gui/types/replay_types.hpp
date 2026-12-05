@@ -44,7 +44,11 @@ struct ScanResult
 // 再生用 bag の索引（再生用 bag のフォルダの replay_index.yaml）。YAML のキーはメンバ名と同じ
 struct ReplayIndex
 {
-  static constexpr int BAKE_VERSION = 2;  // 2: 焼き込みで足すトピック（/tf）が入った
+  // 焼き込みの版。再生用 bag の中身が変わる変更（足すトピック、オドメトリの計算の決まりや既定値）をしたら上げる。
+  // 上げると、前に作った再生用 bag は次の実行で作り直される。パラメータの変更は params_hash が拾うので、上げなくてよい。
+  //   2: 焼き込みで足すトピック（/tf）が入った
+  //   3: 向きを車輪だけから出す（IMU は使わない）。オドメトリなしでも、原点に固定の /tf を足す
+  static constexpr int BAKE_VERSION = 3;
 
   int bake_version = BAKE_VERSION;    // 焼き込みの版。作り直しが要るかの判定に使う
   std::string source_bag;             // 元の bag のフォルダ名だけ（パスは入れない）

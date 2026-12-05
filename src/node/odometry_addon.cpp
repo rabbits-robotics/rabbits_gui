@@ -11,10 +11,7 @@
 #include <rclcpp/serialization.hpp>
 #include <rclcpp/serialized_message.hpp>
 #include <rclcpp/time.hpp>
-#include <sensor_msgs/msg/imu.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
-#include <tf2/LinearMath/Matrix3x3.h>
-#include <tf2/LinearMath/Quaternion.h>
 #include <tf2_msgs/msg/tf_message.hpp>
 
 namespace rabbits_gui
@@ -43,26 +40,9 @@ bool Deserialize(const uint8_t * data, size_t size, T & msg)
   }
 }
 
-// 四元数からヨーを出す。四元数が無効（ノルムが 0.5〜1.5 の外、NaN）なら false
-bool YawOf(const sensor_msgs::msg::Imu & msg, double & yaw)
-{
-  const double x = msg.orientation.x;
-  const double y = msg.orientation.y;
-  const double z = msg.orientation.z;
-  const double w = msg.orientation.w;
-  const double norm2 = x * x + y * y + z * z + w * w;
-  if (!std::isfinite(norm2) || norm2 < 0.25 || norm2 > 2.25) {
-    return false;
-  }
-  double roll = 0.0;
-  double pitch = 0.0;
-  tf2::Matrix3x3(tf2::Quaternion(x, y, z, w).normalized()).getRPY(roll, pitch, yaw);
-  return std::isfinite(yaw);
-}
-
 const OdometryAddonConfig & Checked(const OdometryAddonConfig & config)
 {
-  if (config.wheel_joints.size() != 4) {
+  if (config.integrate && config.wheel_joints.size() != 4) {
     throw std::invalid_argument("wheel_joints must have 4 names (FR, FL, BR, BL)");
   }
   return config;
@@ -73,8 +53,10 @@ const OdometryAddonConfig & Checked(const OdometryAddonConfig & config)
 OdometryAddon::OdometryAddon(const OdometryAddonConfig & config)
 : config_(Checked(config))
 {
-  OdometryIntegrator check(config.odometry, 0);  // 定数の検査だけ（だめなら std::invalid_argument）
-  static_cast<void>(check);
+  if (config.integrate) {
+    OdometryIntegrator check(config.odometry, 0);  // 定数の検査だけ（だめなら std::invalid_argument）
+    static_cast<void>(check);
+  }
 }
 
 std::vector<AddedTopic> OdometryAddon::Topics() const
@@ -84,7 +66,11 @@ std::vector<AddedTopic> OdometryAddon::Topics() const
 
 void OdometryAddon::Begin(const ScanResult & scan)
 {
-  integrator_ = std::make_unique<OdometryIntegrator>(config_.odometry, scan.start_ns);
+  begun_ = true;
+  fixed_last_ns_ = scan.start_ns;
+  if (config_.integrate) {
+    integrator_ = std::make_unique<OdometryIntegrator>(config_.odometry, scan.start_ns);
+  }
 }
 
 void OdometryAddon::Add(const OdometryPose & pose, std::vector<AddedMessage> & out) const
@@ -117,6 +103,15 @@ void OdometryAddon::Add(const OdometryPose & pose, std::vector<AddedMessage> & o
 
 void OdometryAddon::Hold(int64_t t_ns, std::vector<AddedMessage> & out)
 {
+  if (!integrator_) {
+    // 位置を積分しない設定: 原点に固定の TF を、決まった間隔で出す
+    const int64_t period_ns = config_.odometry.hold_period_ns;
+    while (period_ns > 0 && fixed_last_ns_ + period_ns <= t_ns) {
+      fixed_last_ns_ += period_ns;
+      Add({fixed_last_ns_, 0.0, 0.0, 0.0}, out);
+    }
+    return;
+  }
   held_.clear();
   integrator_->HoldTo(t_ns, held_);
   for (const OdometryPose & pose : held_) {
@@ -128,10 +123,13 @@ void OdometryAddon::OnMessage(
   const std::string & topic, int64_t t_ns, const uint8_t * data, size_t size,
   std::vector<AddedMessage> & out)
 {
-  if (!integrator_) {
+  if (!begun_) {
     return;  // Begin の前
   }
   Hold(t_ns, out);
+  if (!integrator_) {
+    return;  // 位置を積分しない設定
+  }
 
   if (topic == config_.joint_states_topic) {
     sensor_msgs::msg::JointState msg;
@@ -141,12 +139,6 @@ void OdometryAddon::OnMessage(
     const double nan = std::numeric_limits<double>::quiet_NaN();
     std::array<double, 4> velocity = {nan, nan, nan, nan};  // そろわなければ NaN のまま = 位置を進めない
     for (size_t i = 0; i < msg.name.size(); ++i) {
-      if (msg.name[i] == config_.yaw_joint) {
-        if (i < msg.position.size()) {
-          integrator_->OnNeckYaw(t_ns, msg.position[i]);
-        }
-        continue;
-      }
       for (size_t k = 0; k < 4; ++k) {
         if (msg.name[i] == config_.wheel_joints[k] && i < msg.velocity.size()) {
           velocity[k] = msg.velocity[i];
@@ -154,18 +146,12 @@ void OdometryAddon::OnMessage(
       }
     }
     Add(integrator_->OnWheels(t_ns, velocity), out);
-  } else if (topic == config_.imu_topic) {
-    sensor_msgs::msg::Imu msg;
-    double yaw = 0.0;
-    if (Deserialize(data, size, msg) && YawOf(msg, yaw)) {
-      integrator_->OnImuYaw(t_ns, yaw);
-    }
   }
 }
 
 void OdometryAddon::End(int64_t end_ns, std::vector<AddedMessage> & out)
 {
-  if (integrator_) {
+  if (begun_) {
     Hold(end_ns, out);
   }
 }

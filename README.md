@@ -48,21 +48,21 @@
 ### replay_bake
 
 記録した bag（元の bag）を読み、再生用 bag と索引を書いて終わる。トピックは持たない。
-オドメトリ（車輪の実測の速度と IMU のヨーから出した、床の上の位置と向き）も、ここで計算して再生用 bag に足す。
+オドメトリ（車輪の実測の速度から出した、床の上の位置と向き）も、ここで計算して再生用 bag に足す。
 
 | パラメータ | 既定 | 内容 |
 |---|---|---|
 | `bag` | （必須） | 元の bag のフォルダ |
 | `output` | `<bag>.replay` | 再生用 bag のフォルダ |
 | `force` | `false` | 再生用 bag が最新でも作り直す |
-| `odom` | `true` | オドメトリを足す。`false` なら、下の 2 行のパラメータは要らない |
+| `odom` | `true` | オドメトリを足す。`false` なら、下の 2 行のパラメータは要らず、機体を原点に固定する TF を足す |
 | `wheel.wheel_d` / `wheel.body_d` / `wheel.sign` / `chassis.rot_sign` | （`odom` が `true` なら必須） | 車輪径 [m]、車輪の接地点の配置径 [m]、車輪の回転向き、旋回の符号。偽ファームの定数（rabbits_sim の `config/gamma.yaml`）と同じ値 |
-| `wheel_joints` / `yaw_joint` | （同上） / `yaw_joint` | 車輪 4 つ（右前、左前、右後、左後の順）と首 Yaw の関節名。`config/gamma.yaml` を渡す |
+| `wheel_joints` | （同上） | 車輪 4 つ（右前、左前、右後、左後の順）の関節名。`config/gamma.yaml` を渡す |
 
 | 出力 | 内容 |
 |---|---|
 | 再生用 bag | 元の bag のうち、最後の時計の飛び（メッセージの間隔が 60 秒を超える所）より後のメッセージ。トピック名、時刻、中身、QoS、メッセージの定義は元のまま |
-| `/tf` | 再生用 bag に足すトピック（`tf2_msgs/TFMessage`）。`odom → base_position`（位置だけ）と `base_position → base_footprint`（向きだけ）。`joint_states` 1 つにつき 1 つ、届かない間は最後の位置を 0.1 秒ごと |
+| `/tf` | 再生用 bag に足すトピック（`tf2_msgs/TFMessage`）。`odom → base_position`（位置だけ）と `base_position → base_footprint`（向きだけ）。`joint_states` 1 つにつき 1 つ、届かない間は最後の位置を 0.1 秒ごと。`odom` が `false` なら、原点を 0.1 秒ごと |
 | `replay_index.yaml` | 再生用 bag のフォルダに置く索引。下の表 |
 
 | 索引のキー | 内容 |
@@ -158,7 +158,7 @@ ros2 launch rabbits_gui gamma_rviz.launch.py rviz:=false  # TF と joint_states 
 | `rviz` | `true` | rviz2 を起動する |
 | `rviz_config` | `rviz/gamma.rviz` | rviz2 の設定 |
 
-bag を見直すときは、[rabbits_bringup](https://github.com/rabbits-robotics/rabbits_bringup) の `gamma_replay.launch.py` が、再生用 bag の作成から表示までを 1 行で起動する。手で起動するときは、先に再生用 bag を作り、プレーヤーと表示を起動する。手で作るときは、`odom:=false` を付けてオドメトリなしにする（オドメトリつきは、定数を渡してくれる rabbits_bringup の launch で作る）。
+bag を見直すときは、[rabbits_bringup](https://github.com/rabbits-robotics/rabbits_bringup) の `gamma_replay.launch.py` が、再生用 bag の作成から表示までを 1 行で起動する。手で起動するときは、先に再生用 bag を作り、プレーヤーと表示を起動する。手で作るときは、`odom:=false` を付けてオドメトリなしにする。この場合、機体は床の上を動かず、原点に固定で表示される（オドメトリつきは、定数を渡してくれる rabbits_bringup の launch で作る）。
 
 ```bash
 ros2 run rabbits_gui replay_bake --ros-args -p bag:=<元の bag のフォルダ> -p odom:=false
@@ -180,7 +180,8 @@ ros2 launch rabbits_gui gamma_replay_view.launch.py \
 | 場所 | 内容 |
 |---|---|
 | 3D ビュー | Command（不透明）と Actual（半透明）の 2 体。床の格子の上を、機体が動いたとおりに動く。画面は機体の位置を追い、機体が回っても画面は回らない |
-| 黄色の線 | 直近 20 秒に機体の中心が通った跡（軌跡）。シークすると消えて、そこから引き直す |
+| シアンの線 | 直近 20 秒に機体の中心が通った跡（軌跡）。シークすると消えて、そこから引き直す |
+| 赤・緑・青の短い軸 | TF の各フレームの向き（x、y、z）。Displays の「TF」のチェックで消せる |
 | 3D ビューの左 | モータごとのグラフ。トルク / 電流と、その右隣に温度。左の 2 枚が Yaw と車輪、右の 2 枚が Pitch と脚。横幅は直近の 10 秒前後 |
 | トルク / 電流のグラフ | 枠の下端が 0、上端が上限（Yaw 8 A、Pitch 0.5 Nm、車輪 1.35 Nm、脚 4.0 Nm）。上限の 40 % から色が緑から赤へ変わり始め、75 % 以上で真っ赤になる |
 | 温度のグラフ | 枠の下端が 20 ℃、上端が 80 ℃。44 ℃ から色が変わり始め、65 ℃ 以上で真っ赤になる |
@@ -225,9 +226,9 @@ colcon test-result --verbose
 - `replay_bake` は元の bag を書き換えない。元の bag のフォルダの中は、出力先にできない
 - `replay_bake` が出力先を消して作り直すのは、前に `replay_bake` が作ったものだと分かるとき（索引がある、またはフォルダ名が `.replay` で終わる）で、中身が再生用 bag のファイルだけのとき。それ以外は、何も消さずにエラーで止まる。記録した bag のフォルダを間違えて `output` に渡しても消えない
 - `replay_bake` は Ctrl-C で止められる。読んでいる途中なら前の再生用 bag は残り、書いている途中なら次の実行で作り直す
-- `replay_bake` は、前に作った再生用 bag が最新なら何もしない。焼き込みの版、元の bag の名前、パラメータのどれかが変わっていれば、自動で作り直す
+- `replay_bake` は、前に作った再生用 bag が最新なら何もしない。焼き込みの版、元の bag の名前、パラメータのどれかが変わっていれば、自動で作り直す。オドメトリの計算の決まりを変えるときは、焼き込みの版（`ReplayIndex::BAKE_VERSION`）を上げる
 - 再生を始める前と、機体が止まっていた区間では、モデルが白く表示される。その時刻の `joint_states` が無く、TF が出ないため
-- 床の上の位置と向きは、車輪の実測の速度と IMU のヨーから計算した参考の値。車輪の滑りは入らないので、長く走るほど実際の位置からずれる。機体が止まっていた区間では、最後の位置に出る。始点は、再生用 bag の頭で原点、向き 0
+- 床の上の位置と向きは、車輪の実測の速度だけから計算した参考の値（IMU は使わない）。車輪の滑りは入らないので、長く走るほど、また無限回転を使うほど、実際の位置と向きからずれる。機体が止まっていた区間では、最後の位置に出る。始点は、再生用 bag の頭で原点、向き 0
 - 軌跡の線は、rviz の表示（jsk の TFTrajectory）が再生中にためている。再生パネルが、時刻が飛んだとき（シーク、末尾から頭へ戻ったとき）に線を消す。再生パネルを閉じていると、飛んだあとに古い線と直線が残る
 
 ## 設計方針
