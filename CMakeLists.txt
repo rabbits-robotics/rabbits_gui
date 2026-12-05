@@ -22,6 +22,7 @@ find_package(rabbits_description REQUIRED)
 find_package(yaml-cpp REQUIRED)
 find_package(rosbag2_cpp REQUIRED)
 find_package(rosbag2_storage REQUIRED)
+find_package(rosbag2_interfaces REQUIRED)
 
 include_directories(include)
 
@@ -47,6 +48,13 @@ ament_target_dependencies(rabbits_gui_core rosbag2_cpp rosbag2_storage)
 add_executable(replay_bake src/node/replay_bake_node.cpp)
 target_link_libraries(replay_bake rabbits_gui_core)
 ament_target_dependencies(replay_bake rclcpp)
+
+# rosbag2 のプレーヤーをサービスで操作する（再生パネルが使う）
+add_library(rabbits_gui_player STATIC
+  src/node/player_client.cpp
+)
+set_target_properties(rabbits_gui_player PROPERTIES POSITION_INDEPENDENT_CODE ON)
+ament_target_dependencies(rabbits_gui_player rclcpp rosbag2_interfaces)
 
 install(TARGETS
   imu_footprint_node
@@ -89,6 +97,10 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_playback_model test/test_playback_model.cpp)
   target_link_libraries(test_playback_model rabbits_gui_core)
+
+  ament_add_gtest(test_player_client test/test_player_client.cpp)
+  target_link_libraries(test_player_client rabbits_gui_player)
+  ament_target_dependencies(test_player_client rclcpp rosbag2_interfaces)
 endif()
 
 ament_package()
