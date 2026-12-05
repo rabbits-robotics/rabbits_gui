@@ -19,6 +19,7 @@ find_package(geometry_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
 find_package(tf2_geometry_msgs REQUIRED)
+find_package(tf2_msgs REQUIRED)
 find_package(rabcl REQUIRED)
 find_package(rabbits_description REQUIRED)
 find_package(yaml-cpp REQUIRED)
@@ -54,9 +55,17 @@ set_target_properties(rabbits_gui_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(rabbits_gui_core yaml-cpp::yaml-cpp)
 ament_target_dependencies(rabbits_gui_core rosbag2_cpp rosbag2_storage rabcl)
 
+# 焼き込みで足すもの（オドメトリ）。bag のメッセージを復号するので rclcpp に触れる。core とは別のライブラリにする
+add_library(rabbits_gui_bake STATIC
+  src/node/odometry_addon.cpp
+)
+set_target_properties(rabbits_gui_bake PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(rabbits_gui_bake rabbits_gui_core)
+ament_target_dependencies(rabbits_gui_bake rclcpp sensor_msgs tf2 tf2_msgs)
+
 # 元の bag から再生用 bag と索引を作る
 add_executable(replay_bake src/node/replay_bake_node.cpp)
-target_link_libraries(replay_bake rabbits_gui_core)
+target_link_libraries(replay_bake rabbits_gui_bake)
 ament_target_dependencies(replay_bake rclcpp)
 
 # グラフ（rviz の Plotter2D）用に、モータごとの effort と温度を出す
@@ -175,6 +184,10 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_odometry_integrator test/test_odometry_integrator.cpp)
   target_link_libraries(test_odometry_integrator rabbits_gui_core)
+
+  ament_add_gtest(test_odometry_addon test/test_odometry_addon.cpp)
+  target_link_libraries(test_odometry_addon rabbits_gui_bake)
+  ament_target_dependencies(test_odometry_addon rclcpp sensor_msgs std_msgs tf2_msgs rabcl rosbag2_cpp rosbag2_storage)
 endif()
 
 ament_package()

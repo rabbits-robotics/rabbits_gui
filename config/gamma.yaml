@@ -28,3 +28,11 @@ status_text_node:
     crouch_height: 0.3      # body_height がこれ未満なら「しゃがみ」（既定の車高は 0.75、しゃがみは 0.0）
     lean_roll: 0.05         # [rad] |body_roll| がこれを超えたら「リーン」（負 = 左、正 = 右。リーンは ±0.15）
     timeout: 1.0            # [s] これ以上届かなければ -- にする
+
+# replay_bake の設定（gamma）。オドメトリに使う関節名。
+# 車輪径などの定数（wheel.*、chassis.rot_sign）は、偽ファームの設定（rabbits_sim の config/gamma.yaml）から launch が渡す
+replay_bake:
+  ros__parameters:
+    wheel_joints: [right_front_wheel_joint, left_front_wheel_joint,
+                   right_back_wheel_joint, left_back_wheel_joint]   # FR, FL, BR, BL
+    yaw_joint: yaw_joint

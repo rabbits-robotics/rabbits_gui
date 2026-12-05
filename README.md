@@ -48,16 +48,21 @@
 ### replay_bake
 
 記録した bag（元の bag）を読み、再生用 bag と索引を書いて終わる。トピックは持たない。
+オドメトリ（車輪の実測の速度と IMU のヨーから出した、床の上の位置と向き）も、ここで計算して再生用 bag に足す。
 
 | パラメータ | 既定 | 内容 |
 |---|---|---|
 | `bag` | （必須） | 元の bag のフォルダ |
 | `output` | `<bag>.replay` | 再生用 bag のフォルダ |
 | `force` | `false` | 再生用 bag が最新でも作り直す |
+| `odom` | `true` | オドメトリを足す。`false` なら、下の 2 行のパラメータは要らない |
+| `wheel.wheel_d` / `wheel.body_d` / `wheel.sign` / `chassis.rot_sign` | （`odom` が `true` なら必須） | 車輪径 [m]、車輪の接地点の配置径 [m]、車輪の回転向き、旋回の符号。偽ファームの定数（rabbits_sim の `config/gamma.yaml`）と同じ値 |
+| `wheel_joints` / `yaw_joint` | （同上） / `yaw_joint` | 車輪 4 つ（右前、左前、右後、左後の順）と首 Yaw の関節名。`config/gamma.yaml` を渡す |
 
 | 出力 | 内容 |
 |---|---|
 | 再生用 bag | 元の bag のうち、最後の時計の飛び（メッセージの間隔が 60 秒を超える所）より後のメッセージ。トピック名、時刻、中身、QoS、メッセージの定義は元のまま |
+| `/tf` | 再生用 bag に足すトピック（`tf2_msgs/TFMessage`）。`odom → base_position`（位置だけ）と `base_position → base_footprint`（向きだけ）。`joint_states` 1 つにつき 1 つ、届かない間は最後の位置を 0.1 秒ごと |
 | `replay_index.yaml` | 再生用 bag のフォルダに置く索引。下の表 |
 
 | 索引のキー | 内容 |
@@ -152,10 +157,10 @@ ros2 launch rabbits_gui gamma_rviz.launch.py rviz:=false  # TF と joint_states 
 | `rviz` | `true` | rviz2 を起動する |
 | `rviz_config` | `rviz/gamma.rviz` | rviz2 の設定 |
 
-bag を見直すときは、[rabbits_bringup](https://github.com/rabbits-robotics/rabbits_bringup) の `gamma_replay.launch.py` が、再生用 bag の作成から表示までを 1 行で起動する。手で起動するときは、先に再生用 bag を作り、プレーヤーと表示を起動する。
+bag を見直すときは、[rabbits_bringup](https://github.com/rabbits-robotics/rabbits_bringup) の `gamma_replay.launch.py` が、再生用 bag の作成から表示までを 1 行で起動する。手で起動するときは、先に再生用 bag を作り、プレーヤーと表示を起動する。手で作るときは、`odom:=false` を付けてオドメトリなしにする（オドメトリつきは、定数を渡してくれる rabbits_bringup の launch で作る）。
 
 ```bash
-ros2 run rabbits_gui replay_bake --ros-args -p bag:=<元の bag のフォルダ>
+ros2 run rabbits_gui replay_bake --ros-args -p bag:=<元の bag のフォルダ> -p odom:=false
 ros2 bag play <元の bag のフォルダ>.replay --loop --clock 100 --start-paused \
   --remap /joint_states:=/motor_joint_states
 ros2 launch rabbits_gui gamma_replay_view.launch.py \
