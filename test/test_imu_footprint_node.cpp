@@ -18,7 +18,7 @@
 #include <rabbits_description/footprint.hpp>
 #include <rabcl/controller/leg_linkage.hpp>
 
-#include "rabbits_gui/imu_footprint_node.hpp"
+#include "rabbits_gui/node/imu_footprint_node.hpp"
 
 namespace
 {

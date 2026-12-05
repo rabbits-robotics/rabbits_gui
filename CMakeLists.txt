@@ -25,7 +25,7 @@ include_directories(include)
 set(NODE_DEPS rclcpp sensor_msgs geometry_msgs tf2 tf2_ros tf2_geometry_msgs rabcl)
 
 # Actual の胴体の置き方（base_footprint → actual/base_link）を IMU の傾きと脚の接地点から出す
-add_executable(imu_footprint_node src/imu_footprint_node.cpp)
+add_executable(imu_footprint_node src/node/imu_footprint_node.cpp)
 ament_target_dependencies(imu_footprint_node ${NODE_DEPS})
 target_link_libraries(imu_footprint_node rabbits_description::rabbits_description)
 
@@ -49,7 +49,7 @@ if(BUILD_TESTING)
 
   find_package(ament_cmake_gtest REQUIRED)
 
-  add_library(imu_footprint_node_lib STATIC src/imu_footprint_node.cpp)
+  add_library(imu_footprint_node_lib STATIC src/node/imu_footprint_node.cpp)
   ament_target_dependencies(imu_footprint_node_lib ${NODE_DEPS})
   target_link_libraries(imu_footprint_node_lib rabbits_description::rabbits_description)
   target_compile_definitions(imu_footprint_node_lib PRIVATE RABBITS_GUI_EXCLUDE_MAIN)

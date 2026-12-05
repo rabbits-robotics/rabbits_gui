@@ -18,9 +18,14 @@
 - 公開リポジトリなので、コード、コメント、README、コミットメッセージに、メールアドレス、ユーザー名、ホスト名、ローカルの絶対パス、タスク管理の場所や番号を書かない。
 - 実装は C++（launch のみ Python）。関数は `PascalCase`、変数は `snake_case`、メンバ変数は末尾 `_`、定数は `UPPER_SNAKE_CASE`、拡張子は `.hpp` / `.cpp`。include は外部 `<>`、自リポジトリ `""`、C++ 標準 → ROS / Qt → 他リポジトリ → 自分の順でグループを空行で分ける。整形は `ament_uncrustify` に合わせる（関数とクラスの `{` は次の行、`Type & name`、インデント 2）。改行コードは LF。
 - 新しいクラスと関数は `namespace rabbits_gui` に入れる（既存の `ImuFootprintNode` は変えない）。
+- ファイルは、何に依存するかで 4 つのフォルダに分ける。`include/rabbits_gui/` と `src/` の両方を同じ分け方にし、`test/` は平らなままにする。
+  - `types/`: データだけの構造体と enum（処理を持たない）。再生まわりは `types/replay_types.hpp` の 1 ファイルにまとめる
+  - `core/`: rclcpp にも Qt にも触れないロジック。ライブラリ `rabbits_gui_core`
+  - `node/`: rclcpp に触れるもの（ノード、実行ファイルの main、サービスのクライアント）
+  - `panel/`: Qt / rviz に触れるもの。ライブラリ `rabbits_gui_panels`
 - 元の bag は読むだけ。書き込みも削除もしない。
 - 自分たちのパッケージを jsk_rviz_plugins に依存させない（1 段目では jsk を使わない）。
-- 既存の `rviz/gamma.rviz`、`launch/gamma_rviz.launch.py`、`imu_footprint_node` は変えない。
+- 既存の `rviz/gamma.rviz`、`launch/gamma_rviz.launch.py` は変えない。`imu_footprint_node` は置き場所（`node/`）と include のパスだけを変え、動きは変えない。
 - README は handbook（`.github/docs/ros2-package.md`）のテンプレートの章立てを守る。テンプレートに無い章を足さない。使用機体や機体管理リポジトリへのリンクを書かない。
 - ROS 2 のビルドとテストは、rabbits_ws を読み書きでマウントした開発コンテナ `ws_dev` で行う。以下を「`WS_TEST <pkg>`」と書く:
   ```bash
@@ -52,7 +57,8 @@
 ### Task 1: `BagScanner`（時計の飛び、生きていた区間、復電のジャンプ先）とビルドの土台
 
 **Files:**
-- Create: `include/rabbits_gui/bag_scanner.hpp`、`src/bag_scanner.cpp`
+- Create: `include/rabbits_gui/types/replay_types.hpp`（`Span` / `MessageKind` / `ScanConfig` / `ScanResult`）、`include/rabbits_gui/core/bag_scanner.hpp`、`src/core/bag_scanner.cpp`
+- Move: `include/rabbits_gui/imu_footprint_node.hpp` → `include/rabbits_gui/node/`、`src/imu_footprint_node.cpp` → `src/node/`（include のパスと CMake を合わせる。別のコミットにする）
 - Modify: `CMakeLists.txt`、`package.xml`
 - Test: `test/test_bag_scanner.cpp`
 
@@ -92,7 +98,7 @@
   };
   }  // namespace rabbits_gui
   ```
-  CMake のライブラリ `rabbits_gui_replay`（STATIC、`POSITION_INDEPENDENT_CODE ON`）。Task 2〜5 がここにソースを足す。
+  CMake のライブラリ `rabbits_gui_core`（STATIC、`POSITION_INDEPENDENT_CODE ON`）。Task 2〜4 がここにソースを足す。
 
 決めたこと:
 
@@ -120,7 +126,7 @@
 - [ ] **Step 2: ビルドの土台を足す**
 
   `package.xml` に `<depend>rosbag2_cpp</depend>`、`<depend>rosbag2_storage</depend>`、`<depend>rosbag2_interfaces</depend>`、`<depend>yaml-cpp</depend>`、`<exec_depend>rosbag2_storage_mcap</exec_depend>`、`<exec_depend>ros2bag</exec_depend>` を足す。
-  `CMakeLists.txt` に、`rabbits_gui_replay`（いまは `src/bag_scanner.cpp` だけ）と `ament_add_gtest(test_bag_scanner ...)` を足す。
+  `CMakeLists.txt` に、`rabbits_gui_core`（いまは `src/core/bag_scanner.cpp` だけ）と `ament_add_gtest(test_bag_scanner ...)` を足す。
 
 - [ ] **Step 3: テストが失敗することを確かめる**
 
@@ -141,7 +147,8 @@
 ### Task 2: `ReplayIndex`（索引の読み書き）
 
 **Files:**
-- Create: `include/rabbits_gui/replay_index.hpp`、`src/replay_index.cpp`
+- Create: `include/rabbits_gui/core/replay_index.hpp`（`SaveReplayIndex` / `LoadReplayIndex` / `REPLAY_INDEX_FILE`）、`src/core/replay_index.cpp`
+- Modify: `include/rabbits_gui/types/replay_types.hpp`（`ReplayIndex` を足す）
 - Modify: `CMakeLists.txt`
 - Test: `test/test_replay_index.cpp`
 
@@ -183,7 +190,7 @@
 | `SaveToUnwritablePathThrows` | 無いフォルダの下のパス | `std::runtime_error` |
 
 - [ ] **Step 2: テストが失敗することを確かめる**（`WS_TEST rabbits_gui`、ヘッダが無くて失敗）
-- [ ] **Step 3: 実装する**（yaml-cpp。`rabbits_gui_replay` に `src/replay_index.cpp` を足し、`yaml-cpp` をリンクする）
+- [ ] **Step 3: 実装する**（yaml-cpp。`rabbits_gui_core` に `src/core/replay_index.cpp` を足し、`yaml-cpp` をリンクする）
 - [ ] **Step 4: テストが通ることを確かめる**（`WS_TEST rabbits_gui`、7 件）
 - [ ] **Step 5: Commit**（`再生用 bag の索引の読み書きを追加する`）
 
@@ -192,7 +199,8 @@
 ### Task 3: 焼き込み `RunBake` と実行ファイル `replay_bake`
 
 **Files:**
-- Create: `include/rabbits_gui/replay_bake.hpp`、`src/replay_bake.cpp`、`src/replay_bake_main.cpp`
+- Create: `include/rabbits_gui/core/replay_bake.hpp`（`DefaultOutputUri` / `RunBake`）、`src/core/replay_bake.cpp`、`src/node/replay_bake_node.cpp`（main）
+- Modify: `include/rabbits_gui/types/replay_types.hpp`（`BakeOptions` / `BakeStatus` / `BakeReport` を足す）
 - Modify: `CMakeLists.txt`
 - Test: `test/test_replay_bake.cpp`
 
@@ -260,7 +268,7 @@
 | `OutputSameAsInputThrows` | `output_uri = bag_uri` | `std::runtime_error`。元の bag が残っている |
 
 - [ ] **Step 2: テストが失敗することを確かめる**（`WS_TEST rabbits_gui`）
-- [ ] **Step 3: `RunBake` と `DefaultOutputUri` を実装する**（`rabbits_gui_replay` に足し、`rosbag2_cpp` と `rosbag2_storage` を依存に入れる）
+- [ ] **Step 3: `RunBake` と `DefaultOutputUri` を実装する**（`rabbits_gui_core` に足し、`rosbag2_cpp` と `rosbag2_storage` を依存に入れる）
 - [ ] **Step 4: `replay_bake` の main を書き、`lib/rabbits_gui` にインストールする**
 - [ ] **Step 5: テストが通ることを確かめる**（`WS_TEST rabbits_gui`、13 件）
 - [ ] **Step 6: 手元の bag で確かめる**
@@ -281,7 +289,7 @@
 ### Task 4: `PlaybackModel`（パネルの判断）
 
 **Files:**
-- Create: `include/rabbits_gui/playback_model.hpp`、`src/playback_model.cpp`
+- Create: `include/rabbits_gui/core/playback_model.hpp`、`src/core/playback_model.cpp`（`rabbits_gui_core` に足す）
 - Modify: `CMakeLists.txt`
 - Test: `test/test_playback_model.cpp`
 
@@ -346,7 +354,7 @@
 ### Task 5: `PlayerClient`（rosbag2 のプレーヤーのサービスを呼ぶ）
 
 **Files:**
-- Create: `include/rabbits_gui/player_client.hpp`、`src/player_client.cpp`
+- Create: `include/rabbits_gui/node/player_client.hpp`、`src/node/player_client.cpp`（ライブラリ `rabbits_gui_player`、STATIC、`POSITION_INDEPENDENT_CODE ON`）
 - Modify: `CMakeLists.txt`
 - Test: `test/test_player_client.cpp`
 
@@ -397,7 +405,7 @@
 | `PlayerDisappears` | 偽プレーヤーを破棄 | `Available()` が false になり、`Seek` を呼んでも例外が出ない |
 
 - [ ] **Step 2: テストが失敗することを確かめる**（`WS_TEST rabbits_gui`）
-- [ ] **Step 3: 実装する**（`rabbits_gui_replay` に足し、`rosbag2_interfaces` を依存に入れる）
+- [ ] **Step 3: 実装する**（`rabbits_gui_player` を作り、`rclcpp` と `rosbag2_interfaces` を依存に入れる）
 - [ ] **Step 4: テストが通ることを確かめる**（9 件。3 回続けて走らせて、どれも通ること）
 - [ ] **Step 5: Commit**（`rosbag2 のプレーヤーを操作する PlayerClient を追加する`）
 
@@ -406,13 +414,13 @@
 ### Task 6: 再生パネル `PlaybackPanel`、rviz 設定、表示の launch
 
 **Files:**
-- Create: `include/rabbits_gui/playback_panel.hpp`、`src/playback_panel.cpp`、`plugins_description.xml`、`rviz/gamma_replay.rviz`、`launch/gamma_replay_view.launch.py`
+- Create: `include/rabbits_gui/panel/playback_panel.hpp`、`src/panel/playback_panel.cpp`、`plugins_description.xml`、`rviz/gamma_replay.rviz`、`launch/gamma_replay_view.launch.py`
 - Modify: `CMakeLists.txt`、`package.xml`、`README.md`
 
 **Interfaces:**
 - Consumes: `PlaybackModel`（Task 4）、`PlayerClient`（Task 5）、`LoadReplayIndex`（Task 2）
 - Produces:
-  - rviz のパネル。プラグイン名 `rabbits_gui/PlaybackPanel`、クラス `rabbits_gui::PlaybackPanel`（`rviz_common::Panel` の派生）、ライブラリ `rabbits_gui_panels`（SHARED、`AUTOMOC ON`、`rabbits_gui_replay` をリンク）。`pluginlib_export_plugin_description_file(rviz_common plugins_description.xml)` で登録する。
+  - rviz のパネル。プラグイン名 `rabbits_gui/PlaybackPanel`、クラス `rabbits_gui::PlaybackPanel`（`rviz_common::Panel` の派生）、ライブラリ `rabbits_gui_panels`（SHARED、`AUTOMOC ON`、`rabbits_gui_core` と `rabbits_gui_player` をリンク）。`pluginlib_export_plugin_description_file(rviz_common plugins_description.xml)` で登録する。
   - 索引のパスは、rviz2 のノードのパラメータ `replay_index`（文字列、既定 `""`）で受ける。パネルが `onInitialize()` で、未宣言なら宣言してから読む。
   - `launch/gamma_replay_view.launch.py`。引数 `replay_index`（既定 `""`）、`rviz_config`（既定 `rviz/gamma_replay.rviz`）。
   - `rviz/gamma_replay.rviz`。

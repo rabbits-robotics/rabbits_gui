@@ -10,8 +10,8 @@
 //   3. 高さ h: height_mode = lowest_wheel（R で回した接地点の最も低いものが z = 0）| plane（PlaneFootprint の高さ）
 //   4. TF: translation (0, 0, h)、rotation R、stamp は joint_states の stamp
 // 寸法は linkage.* パラメータ（rabbits_description の config/gamma_linkage.yaml）
-#ifndef RABBITS_GUI__IMU_FOOTPRINT_NODE_HPP_
-#define RABBITS_GUI__IMU_FOOTPRINT_NODE_HPP_
+#ifndef RABBITS_GUI__NODE__IMU_FOOTPRINT_NODE_HPP_
+#define RABBITS_GUI__NODE__IMU_FOOTPRINT_NODE_HPP_
 
 #include <memory>
 #include <string>
@@ -79,4 +79,4 @@ private:
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_sub_;
 };
 
-#endif  // RABBITS_GUI__IMU_FOOTPRINT_NODE_HPP_
+#endif  // RABBITS_GUI__NODE__IMU_FOOTPRINT_NODE_HPP_
