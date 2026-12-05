@@ -20,6 +20,8 @@ find_package(tf2_geometry_msgs REQUIRED)
 find_package(rabcl REQUIRED)
 find_package(rabbits_description REQUIRED)
 find_package(yaml-cpp REQUIRED)
+find_package(rosbag2_cpp REQUIRED)
+find_package(rosbag2_storage REQUIRED)
 
 include_directories(include)
 
@@ -33,13 +35,21 @@ target_link_libraries(imu_footprint_node rabbits_description::rabbits_descriptio
 # bag の再生のロジック（core/）。rclcpp にも Qt にも触れない
 add_library(rabbits_gui_core STATIC
   src/core/bag_scanner.cpp
+  src/core/replay_bake.cpp
   src/core/replay_index.cpp
 )
 set_target_properties(rabbits_gui_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(rabbits_gui_core yaml-cpp::yaml-cpp)
+ament_target_dependencies(rabbits_gui_core rosbag2_cpp rosbag2_storage)
+
+# 元の bag から再生用 bag と索引を作る
+add_executable(replay_bake src/node/replay_bake_node.cpp)
+target_link_libraries(replay_bake rabbits_gui_core)
+ament_target_dependencies(replay_bake rclcpp)
 
 install(TARGETS
   imu_footprint_node
+  replay_bake
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -71,6 +81,10 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_replay_index test/test_replay_index.cpp)
   target_link_libraries(test_replay_index rabbits_gui_core)
+
+  ament_add_gtest(test_replay_bake test/test_replay_bake.cpp)
+  target_link_libraries(test_replay_bake rabbits_gui_core)
+  ament_target_dependencies(test_replay_bake rosbag2_cpp rosbag2_storage)
 endif()
 
 ament_package()

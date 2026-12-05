@@ -55,6 +55,31 @@ struct ReplayIndex
   std::vector<int64_t> reboot_jumps;  // 復電のジャンプ先
 };
 
+// 焼き込み（RunBake）の入力
+struct BakeOptions
+{
+  std::string bag_uri;                             // 元の bag のフォルダ。読むだけ
+  std::string output_uri;                          // 再生用 bag のフォルダ。空なら <元の bag>.replay
+  bool force = false;                              // 再生用 bag が最新でも作り直す
+  ScanConfig scan;
+  std::string alive_topic = "/joint_states";       // MessageKind::ALIVE にするトピック
+  std::string reboot_topic = "/firmware_reboot";   // MessageKind::REBOOT にするトピック
+};
+
+enum class BakeStatus
+{
+  BAKED,       // 再生用 bag を作った（作り直した）
+  UP_TO_DATE,  // 最新のものがあったので何もしなかった
+};
+
+struct BakeReport
+{
+  BakeStatus status = BakeStatus::BAKED;
+  std::string output_uri;
+  ReplayIndex index;
+  uint64_t messages_written = 0;  // UP_TO_DATE のときは 0
+};
+
 }  // namespace rabbits_gui
 
 #endif  // RABBITS_GUI__TYPES__REPLAY_TYPES_HPP_
