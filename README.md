@@ -5,8 +5,6 @@
 操作者が見るための道具。rviz で、機体への指令（Command）と実際の動き（Actual）を 2 体のモデルで重ねて表示する。
 記録した bag を、スライダーで前後に行き来しながら同じ表示で見直すこともできる。
 
-![bag の再生。Command / Actual の 2 体と、下に再生パネル](images/gamma_replay.png)
-
 ## 構成
 
 | 置き場 | 内容 |
@@ -120,6 +118,8 @@ ros2 launch rabbits_gui gamma_replay_view.launch.py \
 |---|---|---|
 | `replay_index` | `""` | 索引のパス |
 | `rviz_config` | `rviz/gamma_replay.rviz` | rviz2 の設定 |
+
+![bag の再生。Command / Actual の 2 体と、下に再生パネル](images/gamma_replay.png)
 
 再生パネルの操作:
 
