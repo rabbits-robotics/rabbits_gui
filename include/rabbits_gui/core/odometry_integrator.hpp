@@ -3,7 +3,8 @@
 //   - 始点は原点、向き 0
 //   - 並進は、車輪の速度を rabcl の OmniDrive::CalcBodyVel で車体の速度にして、向きで回して足す
 //   - 向きは、IMU が直近 imu_timeout_ns に届いていれば「IMU のヨー − そのときの首 Yaw」（IMU は首の先にある）。
-//     IMU が届き始めたときは、その時点の向きが変わらないようにつなぎ直す（復電で IMU のヨーは 0 に戻る）。
+//     IMU が届き始めたときは、imu_settle_ns だけ続くのを待ってから、その時点の向きが変わらないようにつなぎ直す
+//     （復電で IMU のヨーは 0 に戻り、届き始めの値は当てにならない）。
 //     届いていなければ、車輪から出した旋回速度を積分する
 //   - 車輪の速度の間隔が max_step_ns を超えたら、その間は積分しない（電源断のあいだ、位置を保つ）
 //   - 車輪の速度に NaN / inf があれば、そのメッセージでは位置も向きも進めない
@@ -52,6 +53,7 @@ private:
   double neck_yaw_ = 0.0;
   bool has_imu_ = false;
   int64_t last_imu_ns_ = 0;
+  int64_t imu_stream_start_ns_ = 0;  // いま続いている IMU の列が始まった時刻
   double imu_body_yaw_ = 0.0;  // IMU のヨー − そのときの首 Yaw
   bool imu_used_ = false;      // 前の OnWheels で IMU を使った
   double imu_offset_ = 0.0;    // imu_body_yaw_ に足して、積分してきた向きにつなぐ量

@@ -35,6 +35,7 @@ OdometryConfig Config()
   OdometryConfig c;
   c.wheel_d = WHEEL_D;
   c.body_d = BODY_D;
+  c.imu_settle_ns = 0;  // IMU を届いた瞬間から使う（落ち着くのを待つ決まりは、専用のテストで見る）
   return c;
 }
 
@@ -205,6 +206,39 @@ TEST(OdometryIntegrator, ImuTimeoutFallsBackToWheels)
     }
     last = pose.yaw;
   }
+}
+
+TEST(OdometryIntegrator, FirstImuSamplesAfterStartAreNotTrusted)
+{
+  // 実機の復電の直後: IMU の最初のサンプルだけヨーが 0 で、0.2 秒後に本来の値（0.62）へ飛ぶ。機体は動いていない
+  OdometryConfig config = Config();
+  config.imu_settle_ns = 500'000'000;
+  OdometryIntegrator odometry(config, START);
+  OdometryPose pose = {};
+  for (int64_t t = START; t <= START + S(2.0); t += TICK) {
+    odometry.OnNeckYaw(t, 0.0);
+    odometry.OnImuYaw(t, t < START + S(0.2) ? 0.0 : 0.62);
+    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 0.0));
+    EXPECT_NEAR(pose.yaw, 0.0, 1e-9) << "at " << (t - START) * 1e-9 << " s";
+  }
+  // 落ち着いたあとは、IMU の変化分を追う
+  odometry.OnImuYaw(START + S(2.01), 0.92);
+  pose = odometry.OnWheels(START + S(2.01), Wheels(0.0, 0.0, 0.0));
+  EXPECT_NEAR(pose.yaw, 0.30, 1e-6);
+}
+
+TEST(OdometryIntegrator, WheelsAreUsedWhileImuSettles)
+{
+  OdometryConfig config = Config();
+  config.imu_settle_ns = 500'000'000;
+  OdometryIntegrator odometry(config, START);
+  OdometryPose pose = {};
+  for (int64_t t = START; t <= START + S(0.4); t += TICK) {
+    odometry.OnNeckYaw(t, 0.0);
+    odometry.OnImuYaw(t, 0.0);  // IMU は「回っていない」と言っている
+    pose = odometry.OnWheels(t, Wheels(0.0, 0.0, 1.0));
+  }
+  EXPECT_NEAR(pose.yaw, 0.4, 0.01);  // 落ち着くまでは車輪の旋回速度で進める
 }
 
 TEST(OdometryIntegrator, GapIsNotIntegrated)

@@ -45,6 +45,9 @@ void OdometryIntegrator::OnImuYaw(int64_t t_ns, double yaw)
   if (!std::isfinite(yaw)) {
     return;
   }
+  if (!has_imu_ || t_ns - last_imu_ns_ > config_.imu_timeout_ns) {
+    imu_stream_start_ns_ = t_ns;  // 最初、または途絶から戻った
+  }
   imu_body_yaw_ = yaw - neck_yaw_;
   has_imu_ = true;
   last_imu_ns_ = t_ns;
@@ -75,7 +78,9 @@ OdometryPose OdometryIntegrator::OnWheels(int64_t t_ns, const std::array<double,
       config_.wheel_sign * velocity[2], config_.wheel_sign * velocity[3], vx, vy, wz);
     wz *= config_.rot_sign;
 
-    const bool use_imu = has_imu_ && t_ns - last_imu_ns_ <= config_.imu_timeout_ns;
+    // IMU を使うのは、直近に届いていて、届き始めてから落ち着くだけ続いているとき
+    const bool use_imu = has_imu_ && t_ns - last_imu_ns_ <= config_.imu_timeout_ns &&
+      last_imu_ns_ - imu_stream_start_ns_ >= config_.imu_settle_ns;
     if (use_imu) {
       if (!imu_used_) {
         // IMU が届き始めた: 今の向きが変わらないようにつなぐ（復電で IMU のヨーは 0 に戻る）

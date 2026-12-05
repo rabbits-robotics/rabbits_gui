@@ -53,6 +53,7 @@ OdometryAddonConfig Config()
   OdometryAddonConfig c;
   c.odometry.wheel_d = WHEEL_D;
   c.odometry.body_d = BODY_D;
+  c.odometry.imu_settle_ns = 0;  // IMU を届いた瞬間から使う（待つ決まりは OdometryIntegrator のテストで見る）
   c.wheel_joints = {"right_front_wheel_joint", "left_front_wheel_joint",
     "right_back_wheel_joint", "left_back_wheel_joint"};
   return c;
