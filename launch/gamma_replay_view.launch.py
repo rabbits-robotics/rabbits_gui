@@ -40,11 +40,14 @@ def generate_launch_description():
         PythonLaunchDescriptionSource(os.path.join(share, 'launch', 'gamma_rviz.launch.py')),
         launch_arguments={'rviz': 'false'}.items(),
     )
-    # グラフ（Plotter2D）用の値と、モード・HP・熱量のテキスト。届いたメッセージを写すだけ
+    # グラフ（Plotter2D）用の値と、モード・HP・熱量のテキスト。
+    # rviz 設定のトピック名（/plot/...、/status_text）は絶対名なので、この launch が名前空間つきで
+    # include されても合うように、2 つのノードは名前空間をルートに固定する
     plot_node = Node(
         package='rabbits_gui',
         executable='motor_plot_node',
         name='motor_plot_node',
+        namespace='/',
         output='screen',
         parameters=[gui_config],
     )
@@ -52,6 +55,7 @@ def generate_launch_description():
         package='rabbits_gui',
         executable='status_text_node',
         name='status_text_node',
+        namespace='/',
         output='screen',
         parameters=[gui_config],
     )

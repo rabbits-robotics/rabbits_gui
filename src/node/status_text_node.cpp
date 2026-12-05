@@ -4,6 +4,7 @@
 #include <cmath>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 
 #include "rabbits_gui/core/status_text.hpp"
@@ -14,6 +15,15 @@ namespace rabbits_gui
 namespace
 {
 constexpr std::chrono::milliseconds PERIOD(100);  // 10 Hz
+
+// モードの値（uint8）のパラメータ。0〜255 の外なら std::invalid_argument
+uint8_t ModeValue(const std::string & name, int64_t value)
+{
+  if (value < 0 || value > 255) {
+    throw std::invalid_argument(name + " must be 0 to 255");
+  }
+  return static_cast<uint8_t>(value);
+}
 }  // namespace
 
 StatusTextNode::StatusTextNode(const rclcpp::NodeOptions & options)
@@ -22,15 +32,19 @@ StatusTextNode::StatusTextNode(const rclcpp::NodeOptions & options)
   const StatusRules defaults;
   rules_.chassis_mode = this->declare_parameter<std::string>("chassis_mode", defaults.chassis_mode);
   rules_.spin_value =
-    static_cast<uint8_t>(this->declare_parameter<int>("spin_value", defaults.spin_value));
+    ModeValue("spin_value", this->declare_parameter<int>("spin_value", defaults.spin_value));
   rules_.speed_mode = this->declare_parameter<std::string>("speed_mode", defaults.speed_mode);
   rules_.slow_value =
-    static_cast<uint8_t>(this->declare_parameter<int>("slow_value", defaults.slow_value));
+    ModeValue("slow_value", this->declare_parameter<int>("slow_value", defaults.slow_value));
   rules_.crouch_height = static_cast<float>(
     this->declare_parameter<double>("crouch_height", defaults.crouch_height));
   rules_.lean_roll =
     static_cast<float>(this->declare_parameter<double>("lean_roll", defaults.lean_roll));
-  timeout_ns_ = std::llround(this->declare_parameter<double>("timeout", 1.0) * 1e9);
+  const double timeout = this->declare_parameter<double>("timeout", 1.0);
+  if (!(timeout > 0.0)) {
+    throw std::invalid_argument("timeout must be greater than 0");
+  }
+  timeout_ns_ = std::llround(timeout * 1e9);
 
   text_pub_ = this->create_publisher<std_msgs::msg::String>("status_text", 10);
   reference_sub_ = this->create_subscription<rabbits_msgs::msg::ReferenceCommand>(

@@ -3,14 +3,17 @@
 #include <chrono>
 #include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include <rclcpp/rclcpp.hpp>
+#include <rosgraph_msgs/msg/clock.hpp>
+#include <std_msgs/msg/string.hpp>
+
 #include <rabbits_msgs/msg/game_data_robot.hpp>
 #include <rabbits_msgs/msg/reference_command.hpp>
-#include <rclcpp/rclcpp.hpp>
-#include <std_msgs/msg/string.hpp>
 
 #include "rabbits_gui/node/status_text_node.hpp"
 
@@ -18,6 +21,13 @@ namespace
 {
 
 using rabbits_gui::StatusTextNode;
+
+rclcpp::NodeOptions WithParameter(const rclcpp::Parameter & parameter)
+{
+  rclcpp::NodeOptions options;
+  options.parameter_overrides({parameter});
+  return options;
+}
 
 class StatusTextNodeTest : public ::testing::Test
 {
@@ -76,7 +86,7 @@ protected:
 
 TEST_F(StatusTextNodeTest, DashesBeforeAnyMessage)
 {
-  const auto dashes = [this]() {return Received("モード: --\nHP -- / --   熱量 -- / --");};
+  const auto dashes = [this]() {return Received("モード: --\nHP -- / -- | 熱量 -- / --");};
   ASSERT_TRUE(SpinUntil(dashes));
 }
 
@@ -99,7 +109,7 @@ TEST_F(StatusTextNodeTest, PublishesTwoLines)
   robot.max_heat = 90;
   reference_pub_->publish(reference);
   robot_pub_->publish(robot);
-  const auto shown = [this]() {return Received("モード: 無限回転\nHP 180 / 200   熱量 40 / 90");};
+  const auto shown = [this]() {return Received("モード: 無限回転\nHP 180 / 200 | 熱量 40 / 90");};
   ASSERT_TRUE(SpinUntil(shown));
 }
 
@@ -126,6 +136,63 @@ TEST_F(StatusTextNodeTest, GoesBackToDashesWhenMessagesStop)
       return !received_.empty() && received_.back().find("HP -- / --") != std::string::npos;
     };
   ASSERT_TRUE(SpinUntil(dashes));
+}
+
+TEST_F(StatusTextNodeTest, GoesBackToDashesWhenTimeGoesBack)
+{
+  executor_.remove_node(node_);
+  node_ = std::make_shared<StatusTextNode>(WithParameter(rclcpp::Parameter("use_sim_time", true)));
+  executor_.add_node(node_);
+  auto clock_pub = helper_->create_publisher<rosgraph_msgs::msg::Clock>("/clock", 10);
+  // ノードの時計が seconds になるまで、/clock を出し続ける
+  const auto clock_is = [this, &clock_pub](int32_t seconds) {
+      return [this, &clock_pub, seconds]() {
+               rosgraph_msgs::msg::Clock clock;
+               clock.clock.sec = seconds;
+               clock_pub->publish(clock);
+               return node_->now().nanoseconds() == seconds * 1'000'000'000LL;
+             };
+    };
+  const auto connected = [this]() {return robot_pub_->get_subscription_count() == 1;};
+  ASSERT_TRUE(SpinUntil(connected));
+  ASSERT_TRUE(SpinUntil(clock_is(100)));
+
+  rabbits_msgs::msg::GameDataRobot robot;
+  robot.current_hp = 180;
+  robot.max_hp = 200;
+  robot_pub_->publish(robot);
+  const auto has_hp = [this]() {
+      return !received_.empty() && received_.back().find("HP 180 / 200") != std::string::npos;
+    };
+  ASSERT_TRUE(SpinUntil(has_hp));
+
+  // 巻き戻し: 時計が、最後に受けた時刻より前になる
+  ASSERT_TRUE(SpinUntil(clock_is(50)));
+  const auto dashes = [this]() {
+      return !received_.empty() && received_.back().find("HP -- / --") != std::string::npos;
+    };
+  ASSERT_TRUE(SpinUntil(dashes));
+}
+
+TEST_F(StatusTextNodeTest, SpinValueOutOfRangeThrows)
+{
+  EXPECT_THROW(
+    std::make_shared<StatusTextNode>(WithParameter(rclcpp::Parameter("spin_value", 257))),
+    std::invalid_argument);
+}
+
+TEST_F(StatusTextNodeTest, NegativeSlowValueThrows)
+{
+  EXPECT_THROW(
+    std::make_shared<StatusTextNode>(WithParameter(rclcpp::Parameter("slow_value", -1))),
+    std::invalid_argument);
+}
+
+TEST_F(StatusTextNodeTest, NonPositiveTimeoutThrows)
+{
+  EXPECT_THROW(
+    std::make_shared<StatusTextNode>(WithParameter(rclcpp::Parameter("timeout", 0.0))),
+    std::invalid_argument);
 }
 
 }  // namespace

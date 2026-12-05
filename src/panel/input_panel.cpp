@@ -164,32 +164,36 @@ void InputPanel::paintEvent(QPaintEvent *)
   painter.setFont(font);
 
   const int64_t now = node_ ? node_->get_clock()->now().nanoseconds() : 0;
-  if (history_.Stale(now)) {
-    painter.setOpacity(STALE_OPACITY);  // 入力が届いていない
+  // 入力が届いていないときは薄く描き、最後に押していたキーは残さない
+  const bool stale = history_.Stale(now);
+  if (stale) {
+    painter.setOpacity(STALE_OPACITY);
   }
+  const InputMsg none;
+  const InputMsg & shown = stale ? none : last_;
 
   // キーボード
   for (const Key & key : KEYS) {
     const QRect rect(MARGIN + key.x, MARGIN + key.row * ROW_PITCH, key.w, KEY_H);
-    DrawCell(painter, rect, key.label, last_.*(key.pressed));
+    DrawCell(painter, rect, key.label, shown.*(key.pressed));
   }
 
   // マウス: 上に左右のボタンとホイール、下の胴体にサイドボタンと移動量の矢印
   const int top = MARGIN;
   const int half = (MOUSE_W - GAP) / 2;
-  DrawCell(painter, QRect(MOUSE_X, top, half, BUTTON_H), "L", last_.mouse_left_button);
+  DrawCell(painter, QRect(MOUSE_X, top, half, BUTTON_H), "L", shown.mouse_left_button);
   DrawCell(
-    painter, QRect(MOUSE_X + half + GAP, top, half, BUTTON_H), "R", last_.mouse_right_button);
+    painter, QRect(MOUSE_X + half + GAP, top, half, BUTTON_H), "R", shown.mouse_right_button);
   DrawCell(
-    painter, QRect(MOUSE_X + MOUSE_W / 2 - 7, top + 8, 14, 22), "", last_.mouse_wheel_button);
+    painter, QRect(MOUSE_X + MOUSE_W / 2 - 7, top + 8, 14, 22), "", shown.mouse_wheel_button);
   const QRect body(MOUSE_X, top + BUTTON_H + GAP, MOUSE_W, PANEL_H - 2 * MARGIN - BUTTON_H - GAP);
   painter.setPen(QPen(BORDER_COLOR, 1));
   painter.setBrush(KEY_COLOR);
   painter.drawRoundedRect(body, 6, 6);
   const QRect side_1(body.left() + 3, body.top() + 6, 12, 20);
   const QRect side_2(body.left() + 3, body.top() + 30, 12, 20);
-  DrawCell(painter, side_1, "1", last_.mouse_side_1_button);
-  DrawCell(painter, side_2, "2", last_.mouse_side_2_button);
+  DrawCell(painter, side_1, "1", shown.mouse_side_1_button);
+  DrawCell(painter, side_2, "2", shown.mouse_side_2_button);
 
   // 移動量の矢印（メッセージは右が +x、下が −y。画面は下が +y なので y を反転する）
   int dx = 0;

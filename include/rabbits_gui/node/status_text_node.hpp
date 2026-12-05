@@ -3,6 +3,7 @@
 //   出力: status_text（std_msgs/String）。2 行。10 Hz
 //   パラメータ: chassis_mode / spin_value / speed_mode / slow_value / crouch_height / lean_roll（モードの判定の決まり）、
 //               timeout（[s] これ以上届かなければ -- にする）
+//               spin_value / slow_value が 0〜255 の外、timeout が 0 以下のときは std::invalid_argument
 // 最後に受けた値を写すだけ。新しさはノードの時計（bag の再生では sim time）で判定し、時刻が戻ったら古いとみなす。
 // 出す周期は壁時計（再生を一時停止していても出し続け、止めた時点の値を保つ）
 #ifndef RABBITS_GUI__NODE__STATUS_TEXT_NODE_HPP_
@@ -10,10 +11,11 @@
 
 #include <cstdint>
 
-#include <rabbits_msgs/msg/game_data_robot.hpp>
-#include <rabbits_msgs/msg/reference_command.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/string.hpp>
+
+#include <rabbits_msgs/msg/game_data_robot.hpp>
+#include <rabbits_msgs/msg/reference_command.hpp>
 
 #include "rabbits_gui/types/view_types.hpp"
 

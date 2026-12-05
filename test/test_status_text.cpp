@@ -55,7 +55,7 @@ TEST(StatusTextTest, NormalDriving)
 {
   EXPECT_EQ(
     StatusText(Reference(), Robot(), StatusRules()),
-    "モード: 通常\nHP 180 / 200   熱量 40 / 90");
+    "モード: 通常\nHP 180 / 200 | 熱量 40 / 90");
 }
 
 TEST(StatusTextTest, Spin)
@@ -110,7 +110,7 @@ TEST(StatusTextTest, NoReferenceShowsDashes)
   ReferenceView reference = Reference();
   reference.valid = false;
   EXPECT_EQ(
-    StatusText(reference, Robot(), StatusRules()), "モード: --\nHP 180 / 200   熱量 40 / 90");
+    StatusText(reference, Robot(), StatusRules()), "モード: --\nHP 180 / 200 | 熱量 40 / 90");
 }
 
 TEST(StatusTextTest, NoRobotShowsDashes)
@@ -118,7 +118,7 @@ TEST(StatusTextTest, NoRobotShowsDashes)
   RobotView robot = Robot();
   robot.valid = false;
   EXPECT_EQ(
-    StatusText(Reference(), robot, StatusRules()), "モード: 通常\nHP -- / --   熱量 -- / --");
+    StatusText(Reference(), robot, StatusRules()), "モード: 通常\nHP -- / -- | 熱量 -- / --");
 }
 
 TEST(StatusTextTest, MissingChassisModeIsNotSpin)

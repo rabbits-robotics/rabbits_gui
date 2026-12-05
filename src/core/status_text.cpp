@@ -53,10 +53,10 @@ std::string ModeLine(const ReferenceView & reference, const StatusRules & rules)
 std::string RobotLine(const RobotView & robot)
 {
   if (!robot.valid) {
-    return "HP -- / --   熱量 -- / --";
+    return "HP -- / -- | 熱量 -- / --";
   }
   return "HP " + std::to_string(robot.hp) + " / " + std::to_string(robot.max_hp) +
-         "   熱量 " + std::to_string(robot.heat) + " / " + std::to_string(robot.max_heat);
+         " | 熱量 " + std::to_string(robot.heat) + " / " + std::to_string(robot.max_heat);
 }
 
 }  // namespace

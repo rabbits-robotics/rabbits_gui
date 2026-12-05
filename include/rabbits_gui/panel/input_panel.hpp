@@ -2,7 +2,7 @@
 //   - rviz2 のノードで game_data_input（rabbits_msgs/GameDataInput）を購読する
 //   - メッセージにある全キー（27 個）とマウスの 5 ボタンを描き、押しているものを塗る
 //   - マウスの移動量は、直近 0.1 秒の合計を矢印で描く（右が +x、下が −y）
-//   - 0.5 秒届いていなければ、全体を薄く描く
+//   - 0.5 秒届いていなければ、全体を薄く描き、どのキーも押していない絵にする
 // 時刻は rviz2 のノードの時計から取る（メッセージに時刻が無い）。bag の再生でも実機のライブでも同じに動く
 #ifndef RABBITS_GUI__PANEL__INPUT_PANEL_HPP_
 #define RABBITS_GUI__PANEL__INPUT_PANEL_HPP_
@@ -12,10 +12,11 @@
 #include <QTimer>
 #include <QWidget>
 
-#include <rabbits_msgs/msg/game_data_input.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <rviz_common/config.hpp>
 #include <rviz_common/panel.hpp>
+
+#include <rabbits_msgs/msg/game_data_input.hpp>
 
 #include "rabbits_gui/core/input_history.hpp"
 
