@@ -34,15 +34,54 @@ bool IsReplayBagFile(const std::filesystem::directory_entry & entry)
   return name == "metadata.yaml" || name == REPLAY_INDEX_FILE || name.extension() == ".mcap";
 }
 
-// 出力先を消してよいか確かめる。再生用 bag のファイル以外があれば例外（何も消さない）
+// 焼き込みが作ったフォルダだと分かるか: 索引がある、またはフォルダ名が .replay で終わる。
+// 記録した bag のフォルダも中身は metadata.yaml と mcap だけなので、ファイルの種類だけでは区別が付かない
+bool LooksLikeReplayFolder(const std::filesystem::path & output)
+{
+  if (std::filesystem::is_regular_file(output / REPLAY_INDEX_FILE)) {
+    return true;
+  }
+  const std::string name = std::filesystem::weakly_canonical(output).filename().string();
+  const std::string suffix = ".replay";
+  return name.size() > suffix.size() &&
+         name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0;
+}
+
+// inner が outer と同じ場所か、その下にあるか
+bool IsInside(const std::filesystem::path & inner, const std::filesystem::path & outer)
+{
+  const std::filesystem::path relative =
+    std::filesystem::weakly_canonical(inner).lexically_relative(
+    std::filesystem::weakly_canonical(outer));
+  return !relative.empty() && relative.begin()->string() != "..";
+}
+
+// 出力先を消してよいか確かめる。焼き込みが作ったものだと分からないとき、
+// 再生用 bag のファイル以外があるときは例外（何も消さない）
 void CheckRemovable(const std::filesystem::path & output)
 {
+  if (!LooksLikeReplayFolder(output)) {
+    throw std::runtime_error(
+            "refusing to overwrite " + output.string() + ": it does not look like a replay bag " +
+            "made by replay_bake (no " + REPLAY_INDEX_FILE + ", and the folder name does not " +
+            "end with .replay). Delete it by hand if it is not needed");
+  }
   for (const auto & entry : std::filesystem::directory_iterator(output)) {
     if (!IsReplayBagFile(entry)) {
       throw std::runtime_error(
               "refusing to overwrite " + output.string() + ": it contains " +
               entry.path().filename().string() + ", which is not part of a replay bag");
     }
+  }
+}
+
+// 取り消しを尋ねる間隔（メッセージ数）
+constexpr uint64_t CANCEL_CHECK_EVERY = 256;
+
+void ThrowIfCancelled(const std::function<bool()> & cancelled)
+{
+  if (cancelled && cancelled()) {
+    throw std::runtime_error("cancelled");
   }
 }
 
@@ -64,7 +103,7 @@ std::string DefaultOutputUri(const std::string & bag_uri)
   return trimmed + ".replay";
 }
 
-BakeReport RunBake(const BakeOptions & options)
+BakeReport RunBake(const BakeOptions & options, const std::function<bool()> & cancelled)
 {
   const std::filesystem::path bag(options.bag_uri);
   if (!std::filesystem::is_directory(bag)) {
@@ -74,8 +113,10 @@ BakeReport RunBake(const BakeOptions & options)
   report.output_uri =
     options.output_uri.empty() ? DefaultOutputUri(options.bag_uri) : options.output_uri;
   const std::filesystem::path output(report.output_uri);
-  if (std::filesystem::weakly_canonical(bag) == std::filesystem::weakly_canonical(output)) {
-    throw std::runtime_error("output is the source bag itself: " + report.output_uri);
+  if (IsInside(output, bag)) {
+    throw std::runtime_error(
+            "output is the source bag folder or inside it (the source bag is read-only): " +
+            report.output_uri);
   }
   const std::string source_bag = std::filesystem::weakly_canonical(bag).filename().string();
   const std::string index_path = (output / REPLAY_INDEX_FILE).string();
@@ -95,7 +136,7 @@ BakeReport RunBake(const BakeOptions & options)
         return report;
       }
     }
-    CheckRemovable(output);  // 消すのは、元の bag が読めると分かってから
+    CheckRemovable(output);  // 先に確かめて早く止める。消すのは、元の bag が読めると分かってから
   }
 
   try {
@@ -107,7 +148,11 @@ BakeReport RunBake(const BakeOptions & options)
     {
       rosbag2_cpp::Reader reader;
       reader.open(InputStorage(options.bag_uri));
+      uint64_t read = 0;
       while (reader.has_next()) {
+        if (read++ % CANCEL_CHECK_EVERY == 0) {
+          ThrowIfCancelled(cancelled);
+        }
         const std::shared_ptr<rosbag2_storage::SerializedBagMessage> message = reader.read_next();
         MessageKind kind = MessageKind::OTHER;
         if (message->topic_name == options.alive_topic) {
@@ -127,7 +172,9 @@ BakeReport RunBake(const BakeOptions & options)
     }
 
     // 2 回目: 残す範囲をそのまま写す
+    ThrowIfCancelled(cancelled);  // ここを過ぎると、前の再生用 bag を消す
     if (output_exists) {
+      CheckRemovable(output);  // 1 回目の読みの間に中身が変わっていないか、消す直前にもう一度
       std::filesystem::remove_all(output);
     }
     {
@@ -152,7 +199,11 @@ BakeReport RunBake(const BakeOptions & options)
           writer.create_topic(topic);
         }
       }
+      uint64_t read = 0;
       while (reader.has_next()) {
+        if (read++ % CANCEL_CHECK_EVERY == 0) {
+          ThrowIfCancelled(cancelled);
+        }
         const std::shared_ptr<rosbag2_storage::SerializedBagMessage> message = reader.read_next();
         if (message->recv_timestamp < scan.start_ns) {
           continue;

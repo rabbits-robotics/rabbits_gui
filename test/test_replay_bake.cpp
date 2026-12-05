@@ -376,4 +376,90 @@ TEST_F(ReplayBakeTest, OutputSameAsInputThrows)
   EXPECT_EQ(Snapshot(bag_), before);
 }
 
+TEST_F(ReplayBakeTest, OutputInsideSourceBagIsRefused)
+{
+  MakeBag(bag_, TwoBursts());
+  const auto before = Snapshot(bag_);
+  BakeOptions options = Options();
+  options.output_uri = (bag_ / "replay").string();  // 元の bag のフォルダの中には書かない
+  EXPECT_THROW(RunBake(options), std::runtime_error);
+  EXPECT_EQ(Snapshot(bag_), before);
+}
+
+// 出力先に、別の記録した bag のフォルダを間違えて渡した。中身は metadata.yaml と mcap だけなので、
+// ファイルの種類だけを見ると再生用 bag と区別が付かない
+TEST_F(ReplayBakeTest, RecordedBagAsOutputIsRefused)
+{
+  MakeBag(bag_, TwoBursts());
+  const std::filesystem::path other = root_ / "20261201-001923";
+  MakeBag(other, TwoBursts());
+  const auto before = Snapshot(other);
+  BakeOptions options = Options();
+  options.output_uri = other.string();
+  EXPECT_THROW(RunBake(options), std::runtime_error);
+  EXPECT_EQ(Snapshot(other), before);
+  options.force = true;  // force でも消さない
+  EXPECT_THROW(RunBake(options), std::runtime_error);
+  EXPECT_EQ(Snapshot(other), before);
+}
+
+TEST_F(ReplayBakeTest, IncompleteOutputWithOtherNameIsRefused)
+{
+  MakeBag(bag_, TwoBursts());
+  const std::filesystem::path elsewhere = root_ / "elsewhere";
+  std::filesystem::create_directories(elsewhere);
+  std::ofstream(elsewhere / "metadata.yaml") << "broken";
+  std::ofstream(elsewhere / "elsewhere_0.mcap") << "";
+  const auto before = Snapshot(elsewhere);
+  BakeOptions options = Options();
+  options.output_uri = elsewhere.string();
+  EXPECT_THROW(RunBake(options), std::runtime_error);
+  EXPECT_EQ(Snapshot(elsewhere), before);
+}
+
+TEST_F(ReplayBakeTest, ReplayAtExplicitOutputIsRebuiltWithForce)
+{
+  MakeBag(bag_, TwoBursts());
+  BakeOptions options = Options();
+  options.output_uri = (root_ / "elsewhere").string();
+  RunBake(options);
+  options.force = true;  // 索引があるので、焼き込みが作ったものだと分かる
+  const BakeReport second = RunBake(options);
+  EXPECT_EQ(second.status, BakeStatus::BAKED);
+  EXPECT_EQ(ReadBag(root_ / "elsewhere").size(), 3u);
+}
+
+TEST_F(ReplayBakeTest, CancelDuringScanKeepsOldReplay)
+{
+  MakeBag(bag_, TwoBursts());
+  RunBake(Options());
+  const auto before = Snapshot(out_);
+  BakeOptions options = Options();
+  options.force = true;
+  EXPECT_THROW(RunBake(options, []() {return true;}), std::runtime_error);
+  EXPECT_EQ(Snapshot(out_), before);  // 前の再生用 bag は消えていない
+}
+
+TEST_F(ReplayBakeTest, CancelDuringCopyLeavesNoIndexAndNextRunRebuilds)
+{
+  std::vector<Msg> msgs;
+  for (int i = 0; i < 4000; ++i) {
+    msgs.push_back({"/x", S(0.001 * i)});
+  }
+  MakeBag(bag_, msgs);
+  // 1 回目の読み（4000 メッセージ）は通し、2 回目の写しの途中で止める
+  size_t calls = 0;
+  size_t total_calls = 0;
+  RunBake(Options(), [&total_calls]() {++total_calls; return false;});
+  std::filesystem::remove_all(out_);
+  ASSERT_GE(total_calls, 4u);  // 取り消しの確認が、読みと写しの両方で何度か呼ばれている
+  const size_t stop_at = total_calls * 3 / 4;  // 全体の 3/4 = 写しの半ば
+  EXPECT_THROW(
+    RunBake(Options(), [&calls, stop_at]() {return ++calls > stop_at;}), std::runtime_error);
+  EXPECT_FALSE(std::filesystem::exists(out_ / rabbits_gui::REPLAY_INDEX_FILE));
+  const BakeReport retry = RunBake(Options());
+  EXPECT_EQ(retry.status, BakeStatus::BAKED);
+  EXPECT_EQ(ReadBag(out_).size(), 4000u);
+}
+
 }  // namespace

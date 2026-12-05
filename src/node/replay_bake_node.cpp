@@ -24,7 +24,9 @@ int main(int argc, char ** argv)
     code = 1;
   } else {
     try {
-      const rabbits_gui::BakeReport report = rabbits_gui::RunBake(options);
+      // Ctrl-C（rclcpp のシグナルハンドラがコンテキストを止める）で、焼き込みを途中でやめる
+      const rabbits_gui::BakeReport report =
+        rabbits_gui::RunBake(options, []() {return !rclcpp::ok();});
       const rabbits_gui::ReplayIndex & index = report.index;
       RCLCPP_INFO(
         node->get_logger(), "%s: %s",
