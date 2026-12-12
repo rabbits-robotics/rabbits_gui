@@ -4,6 +4,7 @@
 
 操作者が見るための道具。rviz で、機体への指令（Command）と実際の動き（Actual）を 2 体のモデルで重ねて表示する。
 記録した bag を、スライダーで前後に行き来しながら同じ表示で見直すこともできる。
+動いている機体を、同じ表示でリアルタイムに見ることもできる。
 
 ## 構成
 
@@ -20,6 +21,8 @@
 | `status_text_node` | モード・HP・熱量のテキストを出すノード |
 | `launch/gamma_replay_view.launch.py` | bag の再生の表示一式（2 体の表示、グラフとテキスト用のノード、パネルつきの rviz2） |
 | `rviz/gamma_replay.rviz` | 再生用の rviz 設定。`gamma.rviz` に、モータごとのグラフ、テキスト、入力パネル、再生パネル、床の上の軌跡を足したもの。固定フレームは `odom` |
+| `launch/gamma_live_view.launch.py` | 動いている機体のリアルタイムの表示一式（2 体の表示、グラフとテキスト用のノード、入力パネルつきの rviz2） |
+| `rviz/gamma_live.rviz` | リアルタイム用の rviz 設定。`gamma_replay.rviz` から、再生パネルと床の上の軌跡を外し、入力パネルを左の列へ移して、グラフを縦に伸ばしたもの |
 
 ## インターフェース
 
@@ -27,7 +30,7 @@
 
 | 向き | 名前 | 型 | 内容 |
 |---|---|---|---|
-| 入力 | `/motor_joint_states` | `sensor_msgs/JointState` | モータのフィードバック（Actual） |
+| 入力 | `/motor_joint_states` | `sensor_msgs/JointState` | モータのフィードバック（Actual）。引数 `actual_topic` で別のトピックに変えられる |
 | 入力 | `/motor_commands` | `sensor_msgs/JointState` | ファームウェアがモータに出している指令（Command） |
 | 入力 | `/imu/data` | `sensor_msgs/Imu` | IMU の姿勢 |
 | TF | `base_footprint → command/base_link` | | 4 輪が同じ平面に接地するとした置き方 |
@@ -88,6 +91,22 @@
 | 出力 | `/plot/<短い名前>/effort`、`/plot/<短い名前>/temperature` | | `motor_plot_node` と同じ |
 | 出力 | `/status_text` | | `status_text_node` と同じ |
 | TF | | | `gamma_rviz.launch.py` と同じ |
+
+### gamma_live_view.launch.py
+
+| 向き | 名前 | 型 | 内容 |
+|---|---|---|---|
+| 入力 | `/joint_states` | `sensor_msgs/JointState` | モータのフィードバック（Actual）。機体の bridge が出している名前のまま受ける |
+| 入力 | `/motor_commands`、`/imu/data` | | `gamma_rviz.launch.py` と同じ |
+| 入力 | `/motor_status` | | `motor_plot_node` と同じ |
+| 入力 | `/reference_command`、`/game_data_robot` | | `status_text_node` と同じ |
+| 入力 | `/game_data_input` | | `InputPanel` と同じ |
+| 出力 | `/plot/<短い名前>/effort`、`/plot/<短い名前>/temperature` | | `motor_plot_node` と同じ |
+| 出力 | `/status_text` | | `status_text_node` と同じ |
+| TF | `odom → base_position → base_footprint` | | 原点に固定（static）。床の上の位置は出さない |
+| TF | | | ほかは `gamma_rviz.launch.py` と同じ |
+
+機体が購読しているトピック（`/reference_command`、`/game_data_input` など）は出さない。
 
 ### PlaybackPanel
 
@@ -157,6 +176,27 @@ ros2 launch rabbits_gui gamma_rviz.launch.py rviz:=false  # TF と joint_states 
 |---|---|---|
 | `rviz` | `true` | rviz2 を起動する |
 | `rviz_config` | `rviz/gamma.rviz` | rviz2 の設定 |
+| `actual_topic` | `/motor_joint_states` | Actual にするモータのフィードバックのトピック |
+
+動いている機体をリアルタイムに見るときは、機体と同じネットワークにつないだ PC で、機体と同じ `ROS_DOMAIN_ID` を付けて起動する。機体の側は、普段どおり起動しておく（rviz なし）。
+
+```bash
+ROS_DOMAIN_ID=<機体のドメイン ID> ros2 launch rabbits_gui gamma_live_view.launch.py
+```
+
+| 引数 | 既定 | 意味 |
+|---|---|---|
+| `rviz_config` | `rviz/gamma_live.rviz` | rviz2 の設定 |
+
+画面に出るものは bag の再生と同じで、再生パネルと軌跡が無い。入力パネルは左の列（Displays の下）にあり、グラフは 3D ビューの高さいっぱいに並ぶ。配置は、幅 1920、高さ 1080 の画面でウィンドウを最大にしたときに合わせてある。モデルは原点に置いたままで、床の上は動かない。
+
+機体なしで試すときは、記録した bag を、機体に届かないドメインで流す。
+
+```bash
+export ROS_DOMAIN_ID=<機体と違うドメイン ID> ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST   # 2 つの端末の両方で
+ros2 bag play <元の bag のフォルダ>
+ros2 launch rabbits_gui gamma_live_view.launch.py
+```
 
 bag を見直すときは、[rabbits_bringup](https://github.com/rabbits-robotics/rabbits_bringup) の `gamma_replay.launch.py` が、再生用 bag の作成から表示までを 1 行で起動する。手で起動するときは、先に再生用 bag を作り、プレーヤーと表示を起動する。手で作るときは、`odom:=false` を付けてオドメトリなしにする。この場合、機体は床の上を動かず、原点に固定で表示される（オドメトリつきは、定数を渡してくれる rabbits_bringup の launch で作る）。
 
@@ -229,6 +269,9 @@ colcon test-result --verbose
 - `replay_bake` は、前に作った再生用 bag が最新なら何もしない。焼き込みの版、元の bag の名前、パラメータのどれかが変わっていれば、自動で作り直す。オドメトリの計算の決まりを変えるときは、焼き込みの版（`ReplayIndex::BAKE_VERSION`）を上げる
 - 再生を始める前と、機体が止まっていた区間では、モデルが白く表示される。その時刻の `joint_states` が無く、TF が出ないため
 - 床の上の位置と向きは、車輪の実測の速度だけから計算した参考の値（IMU は使わない）。車輪の滑りは入らないので、長く走るほど、また無限回転を使うほど、実際の位置と向きからずれる。機体が止まっていた区間では、最後の位置に出る。始点は、再生用 bag の頭で原点、向き 0
+- 機体と同じ `ROS_DOMAIN_ID` で `ros2 bag play` をしない。bag には機体への指令（`/reference_command`、`/game_data_input`）が入っていて、機体の bridge がそれを受けて動く。機体の記録にも混ざる。機体の `ROS_DOMAIN_ID` は `export` せず、リアルタイムの表示のコマンドにだけ付ける
+- リアルタイムの表示には、機体の上位コントローラと PC の間で、DDS の UDP が両方向に通ることが要る。機体の側のファイアウォールが PC からの UDP を落としていると、PC からトピックの一覧も見えない
+- リアルタイムの表示では、TF の時刻は機体の時計のまま出す。PC と機体の時計がずれていても、モデルは出る
 - 軌跡の線は、rviz の表示（jsk の TFTrajectory）が再生中にためている。再生パネルが、時刻が飛んだとき（シーク、末尾から頭へ戻ったとき）に線を消す。再生パネルを閉じていると、飛んだあとに古い線と直線が残る
 
 ## 設計方針

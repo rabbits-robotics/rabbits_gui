@@ -4,6 +4,7 @@ gamma の Command（マイコンがモータに出している指令）と Actua
 前提: /motor_joint_states（bridge の joint_states をリマップしたもの = Actual）、
 /motor_commands（Command）、/imu/data が外から来る（bringup の gamma.launch.py /
 gamma_sim.launch.py）。bridge はここでは起動しない。
+Actual のトピックは actual_topic で変えられる（リマップしていない bridge なら /joint_states）。
   command 名前空間: ミキサー（/motor_commands → /command/joint_states、
                     base_footprint → command/base_link の TF）
                     + robot_state_publisher（frame_prefix command/）
@@ -39,6 +40,9 @@ def generate_launch_description():
             description='rviz2 を起動する（false なら TF と joint_states だけ出す）'),
         DeclareLaunchArgument(
             'rviz_config', default_value=default_rviz, description='rviz2 の設定ファイル'),
+        DeclareLaunchArgument(
+            'actual_topic', default_value='/motor_joint_states',
+            description='Actual にするモータのフィードバックのトピック'),
     ]
 
     xacro_path = PathJoinSubstitution([
@@ -73,7 +77,7 @@ def generate_launch_description():
         ])
 
     command = robot('command', '/motor_commands', True)
-    actual = robot('actual', '/motor_joint_states', False)
+    actual = robot('actual', LaunchConfiguration('actual_topic'), False)
 
     imu_footprint = Node(
         package='rabbits_gui',

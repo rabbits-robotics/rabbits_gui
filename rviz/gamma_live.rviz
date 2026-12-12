@@ -1,0 +1,702 @@
+Panels:
+  - Class: rviz_common/Displays
+    Help Height: 70
+    Name: Displays
+    Property Tree Widget:
+      Expanded: ~
+      Splitter Ratio: 0.5
+    Tree Height: 610
+  - Class: rviz_common/Views
+    Expanded:
+      - /Current View1
+    Name: Views
+    Splitter Ratio: 0.5
+  - Class: rabbits_gui/InputPanel
+    Name: InputPanel
+    Placed: true
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Alpha: 0.5
+      Cell Size: 0.10000000149011612
+      Class: rviz_default_plugins/Grid
+      Color: 160; 160; 164
+      Enabled: true
+      Line Style:
+        Line Width: 0.029999999329447746
+        Value: Lines
+      Name: Grid
+      Normal Cell Count: 0
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Plane: XY
+      Plane Cell Count: 20
+      Reference Frame: <Fixed Frame>
+      Value: true
+    - Alpha: 1
+      Class: rviz_default_plugins/RobotModel
+      Collision Enabled: false
+      Description File: ""
+      Description Source: Topic
+      Description Topic:
+        Depth: 5
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /command/robot_description
+      Enabled: true
+      Mass Properties:
+        Inertia: false
+        Mass: false
+      Name: Command
+      TF Prefix: command
+      Update Interval: 0
+      Value: true
+      Visual Enabled: true
+    - Alpha: 0.5
+      Class: rviz_default_plugins/RobotModel
+      Collision Enabled: false
+      Description File: ""
+      Description Source: Topic
+      Description Topic:
+        Depth: 5
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /actual/robot_description
+      Enabled: true
+      Mass Properties:
+        Inertia: false
+        Mass: false
+      Name: Actual
+      TF Prefix: actual
+      Update Interval: 0
+      Value: true
+      Visual Enabled: true
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Filter (blacklist): ""
+      Filter (whitelist): ""
+      Frame Timeout: 15
+      Frames:
+        All Enabled: true
+      Marker Scale: 0.20000000298023224
+      Name: TF
+      Show Arrows: false
+      Show Axes: true
+      Show Names: false
+      Tree:
+        {}
+      Update Interval: 0
+      Value: true
+    - Class: jsk_rviz_plugin/String
+      Enabled: true
+      Name: Status
+      Topic: /status_text
+      Value: true
+      Overtake Position Properties: true
+      Overtake Color Properties: true
+      Align Bottom: false
+      top: 6
+      left: 648
+      width: 500
+      height: 56
+      text size: 14
+      line width: 2
+      Foreground Color: 235; 235; 235
+      Foreground Alpha: 1
+      Background Color: 0; 0; 0
+      Background Alpha: 0.5
+      font: DejaVu Sans Mono
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Yaw [A]
+      Topic: /plot/yaw/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 8
+      top: 6
+      auto scale: false
+      max value: 6
+      min value: 2
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Yaw [C]
+      Topic: /plot/yaw/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 212
+      top: 6
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Pitch [Nm]
+      Topic: /plot/pitch/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 328
+      top: 6
+      auto scale: false
+      max value: 0.375
+      min value: 0.125
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Pitch [C]
+      Topic: /plot/pitch/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 532
+      top: 6
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Wheel FR [Nm]
+      Topic: /plot/wheel_fr/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 8
+      top: 186
+      auto scale: false
+      max value: 1.0125
+      min value: 0.3375
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Wheel FR [C]
+      Topic: /plot/wheel_fr/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 212
+      top: 186
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Wheel FL [Nm]
+      Topic: /plot/wheel_fl/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 8
+      top: 366
+      auto scale: false
+      max value: 1.0125
+      min value: 0.3375
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Wheel FL [C]
+      Topic: /plot/wheel_fl/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 212
+      top: 366
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Wheel BR [Nm]
+      Topic: /plot/wheel_br/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 8
+      top: 546
+      auto scale: false
+      max value: 1.0125
+      min value: 0.3375
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Wheel BR [C]
+      Topic: /plot/wheel_br/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 212
+      top: 546
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Wheel BL [Nm]
+      Topic: /plot/wheel_bl/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 8
+      top: 726
+      auto scale: false
+      max value: 1.0125
+      min value: 0.3375
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Wheel BL [C]
+      Topic: /plot/wheel_bl/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 212
+      top: 726
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Leg FR [Nm]
+      Topic: /plot/leg_fr/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 328
+      top: 186
+      auto scale: false
+      max value: 3
+      min value: 1
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Leg FR [C]
+      Topic: /plot/leg_fr/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 532
+      top: 186
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Leg FL [Nm]
+      Topic: /plot/leg_fl/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 328
+      top: 366
+      auto scale: false
+      max value: 3
+      min value: 1
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Leg FL [C]
+      Topic: /plot/leg_fl/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 532
+      top: 366
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Leg BR [Nm]
+      Topic: /plot/leg_br/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 328
+      top: 546
+      auto scale: false
+      max value: 3
+      min value: 1
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Leg BR [C]
+      Topic: /plot/leg_br/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 532
+      top: 546
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Leg BL [Nm]
+      Topic: /plot/leg_bl/effort
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 200
+      height: 154
+      left: 328
+      top: 726
+      auto scale: false
+      max value: 3
+      min value: 1
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+    - Class: jsk_rviz_plugin/Plotter2D
+      Enabled: true
+      Name: Leg BL [C]
+      Topic: /plot/leg_bl/temperature
+      Value: true
+      Show Value: true
+      Buffer length: 200
+      width: 108
+      height: 154
+      left: 532
+      top: 726
+      auto scale: false
+      max value: 65
+      min value: 35
+      foreground color: 60; 255; 60
+      foreground alpha: 0.9
+      background color: 0; 0; 0
+      backround alpha: 0.45
+      linewidth: 2
+      border: true
+      text size: 10
+      auto text size in plot: false
+      text size in plot: 12
+      show caption: true
+      update interval: 0.04
+      auto color change: true
+      max color: 255; 40; 40
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: odom
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+  Transformation:
+    Current:
+      Class: rviz_default_plugins/TF
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 0.9
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.05999999865889549
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
+      Focal Point:
+        X: 0.17
+        Y: -0.22
+        Z: 0.17
+      Focal Shape Fixed Size: true
+      Focal Shape Size: 0.05000000074505806
+      Invert Z Axis: false
+      Name: Current View
+      Near Clip Distance: 0.009999999776482582
+      Pitch: 0.43
+      Target Frame: base_position
+      Value: Orbit (rviz)
+      Yaw: 0.62
+    Saved: ~
+Window Geometry:
+  Displays:
+    collapsed: false
+  Height: 1011
+  Hide Left Dock: false
+  Hide Right Dock: false
+  InputPanel:
+    collapsed: false
+  QMainWindow State: 000000ff00000000fd00000002000000000000015600000395fc0200000003fb000000100044006900730070006c006100790073010000003f000002e8000000cc00fffffffb000000140049006e00700075007400500061006e0065006c010000032d000000a7000000a7000000a7fb0000000a005600690065007700730000000257000000d0000000a900ffffff000000030000073e000000a7fc0100000001fb0000001a0050006c00610079006200610063006b00500061006e0065006c010000014c000006280000000000000000000005e20000039500000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  Views:
+    collapsed: false
+  Width: 1854
+  X: 66
+  Y: 32
