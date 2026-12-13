@@ -224,4 +224,46 @@ TEST(OdometryIntegrator, InvalidConfigThrows)
   EXPECT_THROW(OdometryIntegrator(negative_body, START), std::invalid_argument);
 }
 
+// モータのフィードバックが速度を切り捨てで量子化していると、止まっていても 4 輪が同じ小さな負の値になる
+TEST(OdometryIntegrator, WheelVelocityOffsetCancelsAQuantizedZero)
+{
+  const double reading = -0.04884;
+  const std::array<double, 4> still = {reading, reading, reading, reading};
+
+  OdometryIntegrator plain(Config(), START);
+  OdometryConfig corrected_config = Config();
+  corrected_config.wheel_velocity_offset = -reading;
+  OdometryIntegrator corrected(corrected_config, START);
+  OdometryPose a = {};
+  OdometryPose b = {};
+  for (int64_t t = START; t <= START + S(10.0); t += TICK) {
+    a = plain.OnWheels(t, still);
+    b = corrected.OnWheels(t, still);
+  }
+  EXPECT_GT(std::abs(a.yaw), 0.1);  // 補正なしでは、10 秒で約 0.11 rad 回る
+  EXPECT_NEAR(b.yaw, 0.0, 1e-9);
+  EXPECT_NEAR(b.x, 0.0, 1e-9);
+  EXPECT_NEAR(b.y, 0.0, 1e-9);
+}
+
+// 補正は、走っている間の速度にも同じだけ足す
+TEST(OdometryIntegrator, WheelVelocityOffsetIsAddedWhileMoving)
+{
+  const double offset = 0.04884;
+  OdometryIntegrator plain(Config(), START);
+  OdometryConfig corrected_config = Config();
+  corrected_config.wheel_velocity_offset = offset;
+  OdometryIntegrator corrected(corrected_config, START);
+  OdometryPose a = {};
+  OdometryPose b = {};
+  for (int64_t t = START; t <= START + S(2.0); t += TICK) {
+    const std::array<double, 4> w = Wheels(0.4, -0.2, 0.8);
+    a = plain.OnWheels(t, w);
+    b = corrected.OnWheels(t, {w[0] - offset, w[1] - offset, w[2] - offset, w[3] - offset});
+  }
+  EXPECT_NEAR(b.x, a.x, 1e-9);
+  EXPECT_NEAR(b.y, a.y, 1e-9);
+  EXPECT_NEAR(Diff(b.yaw, a.yaw), 0.0, 1e-9);
+}
+
 }  // namespace

@@ -91,6 +91,14 @@ Visualization Manager:
         {}
       Update Interval: 0
       Value: true
+    - Class: jsk_rviz_plugin/TFTrajectory
+      Enabled: true
+      Name: Trajectory
+      Value: true
+      color: 0; 255; 255
+      duration: 20
+      frame: base_footprint
+      line_width: 0.005
     - Class: jsk_rviz_plugin/String
       Enabled: true
       Name: Status

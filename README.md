@@ -22,7 +22,8 @@
 | `launch/gamma_replay_view.launch.py` | bag の再生の表示一式（2 体の表示、グラフとテキスト用のノード、パネルつきの rviz2） |
 | `rviz/gamma_replay.rviz` | 再生用の rviz 設定。`gamma.rviz` に、モータごとのグラフ、テキスト、入力パネル、再生パネル、床の上の軌跡を足したもの。固定フレームは `odom` |
 | `launch/gamma_live_view.launch.py` | 動いている機体のリアルタイムの表示一式（2 体の表示、グラフとテキスト用のノード、入力パネルつきの rviz2） |
-| `rviz/gamma_live.rviz` | リアルタイム用の rviz 設定。`gamma_replay.rviz` から、再生パネルと床の上の軌跡を外し、入力パネルを左の列へ移して、グラフを縦に伸ばしたもの |
+| `rviz/gamma_live.rviz` | リアルタイム用の rviz 設定。`gamma_replay.rviz` から、再生パネルを外し、入力パネルを左の列へ移して、グラフを縦に伸ばしたもの |
+| `odometry_node` | 車輪の実測の速度から、床の上の位置と向きをリアルタイムに出すノード |
 
 ## インターフェース
 
@@ -103,10 +104,25 @@
 | 入力 | `/game_data_input` | | `InputPanel` と同じ |
 | 出力 | `/plot/<短い名前>/effort`、`/plot/<短い名前>/temperature` | | `motor_plot_node` と同じ |
 | 出力 | `/status_text` | | `status_text_node` と同じ |
-| TF | `odom → base_position → base_footprint` | | 原点に固定（static）。床の上の位置は出さない |
+| TF | `odom → base_position → base_footprint` | | 原点に固定（static）。`fixed_origin:=false` なら出さない（`odometry_node` などが外から出す） |
 | TF | | | ほかは `gamma_rviz.launch.py` と同じ |
 
 機体が購読しているトピック（`/reference_command`、`/game_data_input` など）は出さない。
+
+### odometry_node
+
+| 向き | 名前 | 型 | 内容 |
+|---|---|---|---|
+| 入力 | `joint_states` | `sensor_msgs/JointState` | モータのフィードバック。車輪 4 つの velocity を名前で引く |
+| TF | `odom → base_position` | | 床の上の位置（向きなし）。`joint_states` を受けるたびに出す。時刻は `joint_states` のまま |
+| TF | `base_position → base_footprint` | | 床の上の向き（ヨーだけ） |
+
+| パラメータ | 既定 | 内容 |
+|---|---|---|
+| `wheel.wheel_d` / `wheel.body_d` / `wheel.sign` / `chassis.rot_sign` | （必須） | 車輪径 [m]、車輪の接地点の配置径 [m]、車輪の回転向き、旋回の符号。`replay_bake` と同じ |
+| `wheel_joints` | （必須） | 車輪 4 つ（右前、左前、右後、左後の順）の関節名。`config/gamma.yaml` を渡す |
+| `wheel_velocity_offset` | `0.0` | [rad/s] 車輪の velocity に足す補正。フィードバックの量子化の切り捨てを打ち消す |
+| `odom_frame` / `position_frame` / `footprint_frame` | `odom` / `base_position` / `base_footprint` | TF のフレーム名 |
 
 ### PlaybackPanel
 
@@ -178,24 +194,26 @@ ros2 launch rabbits_gui gamma_rviz.launch.py rviz:=false  # TF と joint_states 
 | `rviz_config` | `rviz/gamma.rviz` | rviz2 の設定 |
 | `actual_topic` | `/motor_joint_states` | Actual にするモータのフィードバックのトピック |
 
-動いている機体をリアルタイムに見るときは、機体と同じネットワークにつないだ PC で、機体と同じ `ROS_DOMAIN_ID` を付けて起動する。機体の側は、普段どおり起動しておく（rviz なし）。
+動いている機体をリアルタイムに見るときは、機体と同じネットワークにつないだ PC で、機体と同じ `ROS_DOMAIN_ID` を付けて起動する。機体の側は、普段どおり起動しておく（rviz なし）。[rabbits_bringup](https://github.com/rabbits-robotics/rabbits_bringup) の `gamma_live.launch.py` が、床の上の位置（`odometry_node`）と表示を 1 行で起動する。単体で起動すると、モデルは原点に置いたままで、床の上は動かない。
 
 ```bash
-ROS_DOMAIN_ID=<機体のドメイン ID> ros2 launch rabbits_gui gamma_live_view.launch.py
+ROS_DOMAIN_ID=<機体のドメイン ID> ros2 launch rabbits_bringup gamma_live.launch.py      # 床の上の位置と軌跡つき
+ROS_DOMAIN_ID=<機体のドメイン ID> ros2 launch rabbits_gui gamma_live_view.launch.py     # モデルは原点に固定
 ```
 
 | 引数 | 既定 | 意味 |
 |---|---|---|
 | `rviz_config` | `rviz/gamma_live.rviz` | rviz2 の設定 |
+| `fixed_origin` | `true` | モデルを原点に固定する。`false` なら、`odom → base_position → base_footprint` の TF を外から出す |
 
-画面に出るものは bag の再生と同じで、再生パネルと軌跡が無い。入力パネルは左の列（Displays の下）にあり、グラフは 3D ビューの高さいっぱいに並ぶ。配置は、幅 1920、高さ 1080 の画面でウィンドウを最大にしたときに合わせてある。モデルは原点に置いたままで、床の上は動かない。
+画面に出るものは bag の再生と同じで、再生パネルが無い。入力パネルは左の列（Displays の下）にあり、グラフは 3D ビューの高さいっぱいに並ぶ。配置は、幅 1920、高さ 1080 の画面でウィンドウを最大にしたときに合わせてある。床の上の原点と向き 0 は、起動して最初に機体の `joint_states` が届いた所で、置き直すときは起動し直す。
 
 機体なしで試すときは、記録した bag を、機体に届かないドメインで流す。
 
 ```bash
 export ROS_DOMAIN_ID=<機体と違うドメイン ID> ROS_AUTOMATIC_DISCOVERY_RANGE=LOCALHOST   # 2 つの端末の両方で
 ros2 bag play <元の bag のフォルダ>
-ros2 launch rabbits_gui gamma_live_view.launch.py
+ros2 launch rabbits_bringup gamma_live.launch.py
 ```
 
 bag を見直すときは、[rabbits_bringup](https://github.com/rabbits-robotics/rabbits_bringup) の `gamma_replay.launch.py` が、再生用 bag の作成から表示までを 1 行で起動する。手で起動するときは、先に再生用 bag を作り、プレーヤーと表示を起動する。手で作るときは、`odom:=false` を付けてオドメトリなしにする。この場合、機体は床の上を動かず、原点に固定で表示される（オドメトリつきは、定数を渡してくれる rabbits_bringup の launch で作る）。
@@ -272,6 +290,8 @@ colcon test-result --verbose
 - 機体と同じ `ROS_DOMAIN_ID` で `ros2 bag play` をしない。bag には機体への指令（`/reference_command`、`/game_data_input`）が入っていて、機体の bridge がそれを受けて動く。機体の記録にも混ざる。機体の `ROS_DOMAIN_ID` は `export` せず、リアルタイムの表示のコマンドにだけ付ける
 - リアルタイムの表示には、機体の上位コントローラと PC の間で、DDS の UDP が両方向に通ることが要る。機体の側のファイアウォールが PC からの UDP を落としていると、PC からトピックの一覧も見えない
 - リアルタイムの表示では、TF の時刻は機体の時計のまま出す。PC と機体の時計がずれていても、モデルは出る
+- リアルタイムの床の上の位置は、機体の電源が切れている間は出ない（モデルも出ない）。電源が戻ると、止まる前の位置から続ける
+- gamma の車輪のモータは、止まっていても velocity が 4 輪とも −0.0488 rad/s になる（速度のフィードバックが 12 ビットの切り捨てのため）。そのまま積分すると、向きが毎秒 0.64 度ずつ回る。`odometry_node` は `wheel_velocity_offset`（`config/gamma.yaml`）で打ち消している。`replay_bake` には、この補正をまだ入れていない
 - 軌跡の線は、rviz の表示（jsk の TFTrajectory）が再生中にためている。再生パネルが、時刻が飛んだとき（シーク、末尾から頭へ戻ったとき）に線を消す。再生パネルを閉じていると、飛んだあとに古い線と直線が残る
 
 ## 設計方針

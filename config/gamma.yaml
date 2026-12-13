@@ -29,6 +29,16 @@ status_text_node:
     lean_roll: 0.05         # [rad] |body_roll| がこれを超えたら「リーン」（負 = 左、正 = 右。リーンは ±0.15）
     timeout: 1.0            # [s] これ以上届かなければ -- にする
 
+# odometry_node の設定（gamma）。オドメトリに使う車輪の関節名。
+# 車輪径などの定数（wheel.*、chassis.rot_sign）は、偽ファームの設定（rabbits_sim の config/gamma.yaml）から launch が渡す
+odometry_node:
+  ros__parameters:
+    wheel_joints: [right_front_wheel_joint, left_front_wheel_joint,
+                   right_back_wheel_joint, left_back_wheel_joint]   # FR, FL, BR, BL
+    # [rad/s] 車輪の velocity に足す補正。車輪のモータ（DM2325）は速度を ±200 rad/s の 12 ビットで返し、
+    # 切り捨てなので、止まっていると −200 / 4095 = −0.0488 になる。刻み（0.0977）の半分を足して打ち消す
+    wheel_velocity_offset: 0.04884
+
 # replay_bake の設定（gamma）。オドメトリに使う車輪の関節名。
 # 車輪径などの定数（wheel.*、chassis.rot_sign）は、偽ファームの設定（rabbits_sim の config/gamma.yaml）から launch が渡す
 replay_bake:

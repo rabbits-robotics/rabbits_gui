@@ -1,18 +1,15 @@
 #include "rabbits_gui/node/odometry_addon.hpp"
 
-#include <array>
-#include <cmath>
 #include <cstring>
 #include <exception>
-#include <limits>
 #include <stdexcept>
 
-#include <geometry_msgs/msg/transform_stamped.hpp>
 #include <rclcpp/serialization.hpp>
 #include <rclcpp/serialized_message.hpp>
-#include <rclcpp/time.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 #include <tf2_msgs/msg/tf_message.hpp>
+
+#include "rabbits_gui/node/odometry_tf.hpp"
 
 namespace rabbits_gui
 {
@@ -75,22 +72,8 @@ void OdometryAddon::Begin(const ScanResult & scan)
 
 void OdometryAddon::Add(const OdometryPose & pose, std::vector<AddedMessage> & out) const
 {
-  const rclcpp::Time stamp(pose.t_ns);
-  tf2_msgs::msg::TFMessage msg;
-  msg.transforms.resize(2);
-  geometry_msgs::msg::TransformStamped & position = msg.transforms[0];
-  position.header.stamp = stamp;
-  position.header.frame_id = config_.odom_frame;
-  position.child_frame_id = config_.position_frame;
-  position.transform.translation.x = pose.x;
-  position.transform.translation.y = pose.y;
-  position.transform.rotation.w = 1.0;
-  geometry_msgs::msg::TransformStamped & heading = msg.transforms[1];
-  heading.header.stamp = stamp;
-  heading.header.frame_id = config_.position_frame;
-  heading.child_frame_id = config_.footprint_frame;
-  heading.transform.rotation.z = std::sin(pose.yaw / 2.0);
-  heading.transform.rotation.w = std::cos(pose.yaw / 2.0);
+  const tf2_msgs::msg::TFMessage msg = OdometryTf(
+    pose, config_.odom_frame, config_.position_frame, config_.footprint_frame);
 
   rclcpp::Serialization<tf2_msgs::msg::TFMessage> serialization;
   rclcpp::SerializedMessage serialized;
@@ -136,16 +119,7 @@ void OdometryAddon::OnMessage(
     if (!Deserialize(data, size, msg)) {
       return;
     }
-    const double nan = std::numeric_limits<double>::quiet_NaN();
-    std::array<double, 4> velocity = {nan, nan, nan, nan};  // そろわなければ NaN のまま = 位置を進めない
-    for (size_t i = 0; i < msg.name.size(); ++i) {
-      for (size_t k = 0; k < 4; ++k) {
-        if (msg.name[i] == config_.wheel_joints[k] && i < msg.velocity.size()) {
-          velocity[k] = msg.velocity[i];
-        }
-      }
-    }
-    Add(integrator_->OnWheels(t_ns, velocity), out);
+    Add(integrator_->OnWheels(t_ns, WheelVelocities(msg, config_.wheel_joints)), out);
   }
 }
 

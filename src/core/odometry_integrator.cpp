@@ -52,9 +52,11 @@ OdometryPose OdometryIntegrator::OnWheels(int64_t t_ns, const std::array<double,
     double vx = 0.0;
     double vy = 0.0;
     double wz = 0.0;
+    const double offset = config_.wheel_velocity_offset;
     omni_.CalcBodyVel(
-      config_.wheel_sign * velocity[0], config_.wheel_sign * velocity[1],
-      config_.wheel_sign * velocity[2], config_.wheel_sign * velocity[3], vx, vy, wz);
+      config_.wheel_sign * (velocity[0] + offset), config_.wheel_sign * (velocity[1] + offset),
+      config_.wheel_sign * (velocity[2] + offset), config_.wheel_sign * (velocity[3] + offset),
+      vx, vy, wz);
     wz *= config_.rot_sign;
 
     yaw_ = Wrap(yaw_ + wz * dt);

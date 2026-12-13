@@ -10,10 +10,13 @@
   motor_plot_node: モータごとの effort と温度 → plot/<短い名前>/...（rviz の Plotter2D が描く）
   status_text_node: モード・HP・熱量 → status_text（rviz の文字表示が描く）
   static_transform_publisher × 2: odom → base_position → base_footprint を原点に固定する
-  rviz2: rviz/gamma_live.rviz（グラフ、テキスト、入力パネル InputPanel）。
-         グラフとテキストの表示は jsk_rviz_plugins が要る
+                                  （fixed_origin:=false で起動しない）
+  rviz2: rviz/gamma_live.rviz（グラフ、テキスト、入力パネル InputPanel、床の上の軌跡）。
+         グラフ、テキスト、軌跡の表示は jsk_rviz_plugins が要る
 
-全ノードを実時間で動かす。床の上の位置は出さない（モデルは原点に置いたまま）。
+全ノードを実時間で動かす。ここでは床の上の位置を出さない（モデルは原点に置いたまま）。
+床の上を動かすときは、fixed_origin:=false にして、odom → base_position → base_footprint の TF を
+外から出す（rabbits_bringup の gamma_live.launch.py が、odometry_node を一緒に起動する）。
 rviz2 を閉じたら launch 全体を終える。
 """
 import os
@@ -21,6 +24,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, Shutdown
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -34,6 +38,9 @@ def generate_launch_description():
     args = [
         DeclareLaunchArgument(
             'rviz_config', default_value=default_rviz, description='rviz2 の設定ファイル'),
+        DeclareLaunchArgument(
+            'fixed_origin', default_value='true',
+            description='モデルを原点に固定する（false なら、床の上の位置の TF を外から出す）'),
     ]
 
     # 機体の bridge は、モータのフィードバックを /joint_states で出している（付け替えなし）
@@ -61,13 +68,14 @@ def generate_launch_description():
         parameters=[gui_config],
     )
 
-    # 床の上の位置を出すものが無いので、bag の再生と同じフレームの並びを、原点に固定して出す
+    # 床の上の位置を出すものが無いときは、bag の再生と同じフレームの並びを、原点に固定して出す
     def fixed_frame(parent, child):
         return Node(
             package='tf2_ros',
             executable='static_transform_publisher',
             name='static_' + child,
             arguments=['--frame-id', parent, '--child-frame-id', child],
+            condition=IfCondition(LaunchConfiguration('fixed_origin')),
         )
 
     rviz_node = Node(

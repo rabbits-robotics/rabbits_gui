@@ -55,13 +55,26 @@ set_target_properties(rabbits_gui_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(rabbits_gui_core yaml-cpp::yaml-cpp)
 ament_target_dependencies(rabbits_gui_core rosbag2_cpp rosbag2_storage rabcl)
 
+# オドメトリをメッセージとやり取りする部品。焼き込みとリアルタイムのノードが、同じものを使う
+add_library(rabbits_gui_odometry STATIC
+  src/node/odometry_tf.cpp
+)
+set_target_properties(rabbits_gui_odometry PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_link_libraries(rabbits_gui_odometry rabbits_gui_core)
+ament_target_dependencies(rabbits_gui_odometry rclcpp sensor_msgs geometry_msgs tf2_msgs)
+
 # 焼き込みで足すもの（オドメトリ）。bag のメッセージを復号するので rclcpp に触れる。core とは別のライブラリにする
 add_library(rabbits_gui_bake STATIC
   src/node/odometry_addon.cpp
 )
 set_target_properties(rabbits_gui_bake PROPERTIES POSITION_INDEPENDENT_CODE ON)
-target_link_libraries(rabbits_gui_bake rabbits_gui_core)
+target_link_libraries(rabbits_gui_bake rabbits_gui_odometry)
 ament_target_dependencies(rabbits_gui_bake rclcpp sensor_msgs tf2_msgs)
+
+# 床の上の位置と向き（odom → base_position → base_footprint）をリアルタイムに出す
+add_executable(odometry_node src/node/odometry_node.cpp)
+target_link_libraries(odometry_node rabbits_gui_odometry)
+ament_target_dependencies(odometry_node rclcpp sensor_msgs tf2_ros)
 
 # 元の bag から再生用 bag と索引を作る
 add_executable(replay_bake src/node/replay_bake_node.cpp)
@@ -109,6 +122,7 @@ install(TARGETS rabbits_gui_panels
 install(TARGETS
   imu_footprint_node
   motor_plot_node
+  odometry_node
   replay_bake
   status_text_node
   DESTINATION lib/${PROJECT_NAME}
@@ -184,6 +198,15 @@ if(BUILD_TESTING)
 
   ament_add_gtest(test_odometry_integrator test/test_odometry_integrator.cpp)
   target_link_libraries(test_odometry_integrator rabbits_gui_core)
+
+  add_library(odometry_node_lib STATIC src/node/odometry_node.cpp)
+  target_link_libraries(odometry_node_lib rabbits_gui_odometry)
+  ament_target_dependencies(odometry_node_lib rclcpp sensor_msgs tf2_ros)
+  target_compile_definitions(odometry_node_lib PRIVATE RABBITS_GUI_EXCLUDE_MAIN)
+
+  ament_add_gtest(test_odometry_node test/test_odometry_node.cpp)
+  target_link_libraries(test_odometry_node odometry_node_lib)
+  ament_target_dependencies(test_odometry_node rclcpp sensor_msgs tf2_msgs)
 
   ament_add_gtest(test_odometry_addon test/test_odometry_addon.cpp)
   target_link_libraries(test_odometry_addon rabbits_gui_bake)

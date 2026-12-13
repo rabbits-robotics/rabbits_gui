@@ -3,8 +3,8 @@
 //   - joint_states: 車輪 4 つの velocity（名前で引く）。
 //     車輪が 4 つそろわないメッセージでは、位置を進めない（最後の位置の TF は出す）
 //   - それ以外のトピックと、復号できないメッセージは無視する
-// 1 つのメッセージに、odom → base_position（位置だけ）と base_position → base_footprint（ヨーだけ）の 2 つを入れる。
-// 位置だけのフレームを挟むのは、rviz の視点が「位置だけ」を追えるようにするため（機体が回っても画面は回らない）。
+// 1 つのメッセージに、odom → base_position（位置だけ）と base_position → base_footprint（ヨーだけ）の 2 つを入れる
+// （組み立ては odometry_tf.hpp。リアルタイムのノードと同じもの）。
 // joint_states が届かない間は、最後の位置を 0.1 秒ごとに出し続ける（固定フレームが odom なので、
 // これが無いと、機体が止まっていた区間でモデルが表示から消える）
 #ifndef RABBITS_GUI__NODE__ODOMETRY_ADDON_HPP_
